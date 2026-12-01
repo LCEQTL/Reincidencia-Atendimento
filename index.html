@@ -20,7 +20,7 @@
 <header class="top">
   <span class="mark"></span>
   <h1>Reincidência de Atendimento <span>· <span data-dist></span></span></h1>
-  <nav><a href="./" class="on">Demandas</a><a href="dados/" id="lnkBI">Painel</a></nav>
+  <nav><a href="./" class="on">Demandas</a><a href="atual/" id="lnkAt">Situação atual</a><a href="dados/" id="lnkBI">Histórico</a></nav>
   <span class="sp"></span>
   <span class="who">Superintendência <b id="who"></b></span>
   <button class="hbtn" id="btnTroca">Trocar</button>
@@ -54,7 +54,16 @@
           <input id="cw" class="inp" type="number" min="300" step="10"> <span>×</span><input id="ch" class="inp" type="number" min="300" step="10"></div>
           <div class="hint" style="margin-top:4px">Largura × altura em pixels.</div></div>
         <div class="hint" id="resInfo" style="margin-top:8px"></div>
+        <label class="l">Colunas</label><div class="seg" id="segCols"><button type="button" data-v="1">1 coluna</button><button type="button" data-v="2">2 colunas</button></div>
         <label class="chk"><input type="checkbox" id="split"> Um card por responsável</label>
+        <div class="cfx">
+          <div class="cfh"><label class="l" style="margin:0">Filtrar o card</label><button type="button" class="lnk" id="cfClear">limpar</button></div>
+          <select class="inp" id="cfBand"><option value="">Todas as bandeiras</option><option value="r">Só bandeira vermelha</option><option value="y">Só bandeira amarela</option><option value="any">Com bandeira</option><option value="none">Sem bandeira</option></select>
+          <div class="chips" id="cfSt"></div>
+          <div class="chips" id="cfResp"></div>
+          <details class="dd" id="cfTipoBox"><summary id="cfTipoSum">Todos os tipos</summary><div id="cfTipo"></div></details>
+          <div class="hint" id="cfInfo"></div>
+        </div>
         <button class="btn pri" id="btnJpg" style="margin-top:18px">Gerar imagem (JPG)</button>
         <button class="btn" id="btnTxt">Texto resumido</button>
       </div>
@@ -75,6 +84,15 @@
   <div class="bar" style="margin:0"><b style="font-size:16px">Texto para WhatsApp</b><span class="sp"></span>
     <button class="btn pri" id="mTxtCopy">Copiar texto</button><button class="btn" data-close>Fechar</button></div>
   <pre id="mTxtEl"></pre>
+</div></div>
+
+<div class="modal" id="mRes"><div class="mc" style="max-width:440px">
+  <b style="font-size:16px">Confirmar resolução</b>
+  <p class="hint" id="resWhat" style="margin:8px 0 14px"></p>
+  <label class="f">Data e hora da conclusão <span style="font-weight:400">(opcional)</span></label>
+  <input class="inp" type="datetime-local" id="resWhen">
+  <p class="hint" style="margin:6px 0 0">Deixe como está para usar agora, ou ajuste para quando o serviço foi de fato concluído. O tempo até resolver no painel usa essa data.</p>
+  <div class="bar" style="margin:18px 0 0"><span class="sp"></span><button class="btn" data-close>Cancelar</button><button class="btn pri" id="resOk">Confirmar resolução</button></div>
 </div></div>
 
 <div class="modal help" id="mHelp"><div class="mc">

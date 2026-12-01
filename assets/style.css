@@ -88,6 +88,18 @@ table.g tr.off td{background:#f7f7f8;color:#98a2b3}
 .seg button.on{background:#1f2733;color:#fff}
 .chk{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;margin-top:12px}
 .chk input{width:16px;height:16px}
+.cfx{margin-top:16px;padding-top:12px;border-top:1px solid var(--ln);display:flex;flex-direction:column;gap:8px}
+.cfh{display:flex;align-items:center;justify-content:space-between}
+.lnk{background:none;border:none;color:#2f4b7c;font:inherit;font-size:13px;cursor:pointer;padding:0;text-decoration:underline}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips button{border:1px solid var(--ln);background:#fff;border-radius:999px;padding:4px 10px;font:inherit;font-size:12.5px;color:var(--mt);cursor:pointer}
+.chips button.on{background:#1f2733;border-color:#1f2733;color:#fff}
+.dd{border:1px solid var(--ln);border-radius:6px;background:#fff}
+.dd summary{padding:8px 10px;font-size:14px;cursor:pointer;list-style:none}
+.dd summary::after{content:"▾";float:right;color:var(--mt)}
+.dd>div{padding:4px 10px 10px;max-height:240px;overflow:auto}
+.dd label{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:3px 0;cursor:pointer}
+.dd label i{width:10px;height:10px;border-radius:2px;display:inline-block;flex:0 0 auto}
 .ctl .btn{width:100%;margin-top:10px}
 .pv{display:flex;flex-wrap:wrap;gap:16px}
 .pv-wrap{overflow:hidden;border-radius:4px;box-shadow:0 1px 6px rgba(16,24,40,.12)}
@@ -122,3 +134,42 @@ footer .sp{flex:1}
 #gate .pf button:hover{border-color:#1f2733}
 #gate .pf button small{display:block;font-weight:400;color:var(--mt);font-size:12.5px;margin-top:2px}
 #gate .err{color:#b42318;font-size:13.5px;margin-top:10px;min-height:18px}
+
+/* painéis (Histórico e Situação atual) */
+  .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px}
+  .filters>div{min-width:140px}
+  .filters select,.filters input{padding:7px 9px;font-size:14px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px}
+  .kpi{background:#fff;border:1px solid var(--ln);border-radius:8px;padding:14px 16px}
+  .kpi .v{font-size:28px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+  .kpi .l{font-size:13px;color:var(--mt);margin-top:4px}
+  .kpi .d{font-size:12px;color:var(--mt);margin-top:6px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:1000px){.grid2{grid-template-columns:1fr}}
+  .grid2 .box{margin-bottom:0}
+  .full{grid-column:1/-1}
+  .box .sub{font-size:12.5px;color:var(--mt);margin:-8px 0 12px}
+  /* barras */
+  .bars{display:flex;flex-direction:column;gap:6px}
+  .brow{display:grid;grid-template-columns:190px 1fr 48px;gap:10px;align-items:center;font-size:13.5px}
+  .brow .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#344054}
+  .brow .tr{height:18px;position:relative}
+  .brow .fl{height:100%;border-radius:0 4px 4px 0;min-width:2px}
+  .brow .vl{text-align:right;font-variant-numeric:tabular-nums;color:#344054;font-weight:600}
+  .brow.stk .tr{display:flex;gap:2px}
+  .brow.stk .tr>div{height:100%}
+  .brow.stk .tr>div:last-child{border-radius:0 4px 4px 0}
+  .lg{display:flex;gap:14px;font-size:12.5px;color:var(--mt);margin-bottom:10px;flex-wrap:wrap}
+  .lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+  /* mapa de calor */
+  table.hm{border-collapse:separate;border-spacing:2px;font-size:13px;width:100%}
+  table.hm th{font-weight:600;color:#475467;font-size:12px;padding:4px 6px;text-align:center;white-space:nowrap}
+  table.hm th.rl{text-align:left}
+  table.hm td{text-align:center;padding:6px 4px;border-radius:4px;font-variant-numeric:tabular-nums;min-width:48px}
+  table.hm td.rl{text-align:left;background:none;color:#344054;white-space:nowrap;padding-left:0}
+  table.hm td.tot{background:none;font-weight:600;color:#344054}
+  table.tb{border-collapse:collapse;width:100%;font-size:13.5px}
+  table.tb th{text-align:left;font-size:12px;color:#475467;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--ln)}
+  table.tb td{padding:7px 8px;border-bottom:1px solid #eef0f3}
+  #tip{position:fixed;pointer-events:none;background:#1f2733;color:#fff;font-size:12.5px;padding:6px 9px;border-radius:5px;z-index:400;display:none;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+  svg .hov{fill:transparent;cursor:default}

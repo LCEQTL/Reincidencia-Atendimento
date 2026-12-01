@@ -4,6 +4,20 @@
 let REGION=null;
 const visible=()=>S.items.filter(i=>!i.del&&!i.arq&&i.regiao===REGION);
 const ready=()=>visible().filter(i=>!missing(i).length);   // completas: entram no card
+/* filtros do card */
+const CF=()=>(S.ui.cf=S.ui.cf||{band:'',sts:[],resps:[],tipos:[]});
+function passCF(it){const f=CF(), b=it.band||'';
+  if(f.band==='r'&&b!=='r') return false; if(f.band==='y'&&b!=='y') return false; if(f.band==='any'&&!b) return false; if(f.band==='none'&&b) return false;
+  if(f.sts.length&&!f.sts.includes(it.status)) return false; if(f.resps.length&&!f.resps.includes(it.resp)) return false;
+  if(f.tipos.length&&!f.tipos.includes(tipoInfo(it.tipo).k)) return false; return true;}
+const cardItems=()=>ready().filter(passCF);
+function cfDesc(){const f=CF(), p=[];
+  if(f.band) p.push({r:'Bandeira vermelha',y:'Bandeira amarela',any:'Com bandeira',none:'Sem bandeira'}[f.band]);
+  if(f.tipos.length) p.push(f.tipos.length<=2?f.tipos.map(k=>TK(k).sh).join(', '):`${f.tipos.length} tipos`);
+  if(f.sts.length) p.push(f.sts.map(k=>ST[k].k).join(', '));
+  if(f.resps.length&&!S.ui.split) p.push(f.resps.map(title).join(', '));
+  return p.join(' · ');}
+const cardLabel=()=>regLabel()+(cfDesc()?' · '+cfDesc():'');
 const regLabel=()=>REG(REGION)?REG(REGION).nome:'';
 
 /* ---------- grade ---------- */
@@ -29,7 +43,7 @@ function rowHTML(it,i){
     regional:td('regional',`<select data-f="regional">${opts(regionaisOf(REGION,{b:it.base}),it.regional,title)}</select>`),
     nota:td('nota',`<input data-f="nota" inputmode="numeric" value="${esc(it.nota||'')}">`),
     conta:td('conta',`<input data-f="conta" inputmode="numeric" value="${esc(it.conta||'')}">`),
-    resp:td('resp',`<select data-f="resp">${opts(RESPS,it.resp,title)}</select>`),
+    resp:td('resp',`<select data-f="resp">${opts(tipoInfo(it.tipo).resps||RESPS,it.resp,title)}</select>`),
     status:res?`<td><span class="stres">Resolvida</span></td>`:td('status',`<select data-f="status" class="st" style="color:${st.c}">${opts(OPEN,it.status,k=>ST[k].k,false)}</select>`),
     prazo:td('prazo',`<input data-f="prazo" type="date" value="${esc(it.prazo||'')}">`),
     canal:td('canal',`<select data-f="canal" style="color:var(--mt)">${opts(CANAIS,it.canal,title)}</select>`),
@@ -49,6 +63,7 @@ function refreshRow(it){ // atualiza a linha sem recriar (não perde o foco do T
   const tr=document.querySelector(`tr[data-id="${it.id}"]`); if(!tr) return renderGrid(); const miss=missing(it);
   tr.querySelectorAll('[data-f]').forEach(el=>{const f=el.dataset.f, td=el.closest('td');
     if(f==='base') el.innerHTML=opts(basesOf(REGION,{rg:it.regional}),it.base,title);
+    else if(f==='resp') el.innerHTML=opts(tipoInfo(it.tipo).resps||RESPS,it.resp,title);
     else if(f==='regional') el.innerHTML=opts(regionaisOf(REGION,{b:it.base}),it.regional,title);
     if(el.value!==(it[f]||'')) el.value=it[f]||'';
     if(f==='status') el.style.color=(ST[it.status]||ST.PSR).c;
@@ -71,7 +86,7 @@ function applyField(it,f,v){
     if(it.municipio&&!munOf(REGION,{b:it.base,rg:it.regional}).some(m=>m.m===it.municipio)) it.municipio=''; return true; }
   if(f==='regional'){ it.regional=v; if(v&&it.base&&!basesOf(REGION,{rg:v}).includes(it.base)) it.base='';
     if(it.municipio&&!munOf(REGION,{b:it.base,rg:it.regional}).some(m=>m.m===it.municipio)) it.municipio=''; return true; }
-  if(f==='tipo'){ it.tipo=v; if(tipoInfo(v).resp) it.resp=tipoInfo(v).resp; return true; }
+  if(f==='tipo'){ it.tipo=v; const t=tipoInfo(v); if(t.resp) it.resp=t.resp; else if(t.resps&&!t.resps.includes(it.resp)) it.resp=''; return true; }
   if(f==='conta'||f==='nota'){ it[f]=v.replace(/\D/g,''); return true; }
   it[f]=v; return true;
 }
@@ -108,7 +123,8 @@ function importRows(rows){
   if(semNota.length) msg.push(`${semNota.length} sem nº da nota`); toast(msg.join(' · '),semMun.length?7000:3500);
 }
 function nTipo(x){const n=norm(x); if(!n) return '';
-  if(n.includes('SGFI')) return TK('SGFI').v; if(/(^| )PLA( |$)/.test(n)) return TK('PLA').v; if(n.includes('COMERCIAL')) return TK('COM').v;
+  if(n.includes('SGFI')) return TK('SGFI').v; if(n.includes('POSTE')) return TK('REJP').v; if(n.includes('SKY')) return TK('SKY').v;
+  if(n.includes('REAVALIA')) return TK('REAV').v; if(n.includes('OSCILA')) return TK('OSC').v; if(n.includes('TENSAO')) return TK('TEN').v; if(/(^| )PLA( |$)/.test(n)) return TK('PLA').v; if(n.includes('COMERCIAL')) return TK('COM').v;
   if(n.includes('ACIMA')||/\+ ?10/.test(String(x))||n.includes(' 10 DIAS')&&!n.includes('8')) return TK('E10').v; if(n.includes('8')&&n.includes('10')) return TK('E810').v;
   if(n.includes('5')&&n.includes('7')) return TK('E57').v; if(n.includes('3')&&n.includes('5')) return TK('E35').v; if(n.includes('24')) return TK('E24').v; return '';}
 const nCanal=x=>{const n=norm(x); return n.includes('DELFOS')?'DELFOS':n.includes('PRESENC')?'PRESENCIAL':'';};
@@ -154,7 +170,7 @@ async function importFile(f){
 
 /* ---------- card ---------- */
 let SETS=[];
-function renderCard(){SETS=cardSets(ready(),regLabel(),{split:S.ui.split}); $('pv').innerHTML=SETS.flatMap(s=>s.pages).map(p=>`<div class="pv-wrap"><div class="pv-inner">${p.html}</div></div>`).join(''); $('resInfo').textContent=fitPreview($('pv'),S.ui);}
+function renderCard(){renderCF(); SETS=cardSets(cardItems(),cardLabel(),{split:S.ui.split}); $('pv').innerHTML=SETS.flatMap(s=>s.pages).map(p=>`<div class="pv-wrap"><div class="pv-inner">${p.html}</div></div>`).join(''); $('resInfo').textContent=fitPreview($('pv'),S.ui);}
 let rT; function renderAll(){renderGrid(); clearTimeout(rT); rT=setTimeout(renderCard,120);}
 onData=renderAll;
 /* envio: pendentes ganham +1 aviso, resolvidas são arquivadas, e fica a foto do envio para o BI */
@@ -181,8 +197,8 @@ async function exportAll(){
   bt.disabled=false; bt.textContent='Gerar imagem (JPG)';
 }
 function makeText(){
-  const all=ready(), its=sorted(all); const c={PSR:0,PFP:0,PCP:0,RES:0}; all.forEach(i=>c[i.status]++);
-  let t=`⚠️ *REINCIDÊNCIA · ${brShort(todayISO())} · ${regLabel()}*\n${all.length} demandas · 🔴 ${c.PSR} sem retorno · 🟣 ${c.PFP} fora do prazo · 🟡 ${c.PCP} com prazo · 🟢 ${c.RES} resolvidas\n`;
+  const all=cardItems(), its=sorted(all); const c={PSR:0,PFP:0,PCP:0,RES:0}; all.forEach(i=>c[i.status]++);
+  let t=`⚠️ *REINCIDÊNCIA · ${brShort(todayISO())} · ${cardLabel()}*\n${all.length} demandas · 🔴 ${c.PSR} sem retorno · 🟣 ${c.PFP} fora do prazo · 🟡 ${c.PCP} com prazo · 🟢 ${c.RES} resolvidas\n`;
   for(const g of groupOf(its)){
     t+=`\n*${g.r||'SEM RESPONSÁVEL'}*\n`;
     g.its.forEach(i=>{const av=avisoN(i),fl=flag(i);
@@ -225,7 +241,7 @@ async function start(reg){
   rows.addEventListener('click',e=>{const tr=e.target.closest('tr'); if(!tr||!tr.dataset.id) return; const it=S.items.find(x=>x.id===tr.dataset.id); const b=e.target.closest('button'); if(!b) return;
     if(b.dataset.av){it.adj=(it.adj||0)+(+b.dataset.av); if(avisoN(it)<1) it.adj++; logEv('aviso_ajuste',it,{para:avisoN(it)}); touch(it); renderAll();}
     if(b.dataset.band){const old=it.band||''; it.band=old===b.dataset.band?'':b.dataset.band; logEv('alterado',it,{campo:'bandeira',de:old,para:it.band}); touch(it); renderAll(); return;}
-    if(b.hasAttribute('data-res')){logEv('status',it,{de:it.status,para:'RES'}); it.statusAnt=it.status; it.status='RES'; it.resolvido=Date.now(); touch(it); renderAll();}
+    if(b.hasAttribute('data-res')){openResolve(it); return;}
     if(b.hasAttribute('data-undo')){logEv('status',it,{de:'RES',para:it.statusAnt||'PSR'}); it.status=it.statusAnt||'PSR'; it.resolvido=null; touch(it); renderAll();}
     if(b.hasAttribute('data-del')){ if(b.classList.contains('arm')){it.del=true; logEv('excluido',it); touch(it); renderAll();}
       else{b.classList.add('arm'); b.title='Clique de novo para excluir'; setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.title='Excluir';}},2500);} }});
@@ -252,19 +268,30 @@ async function start(reg){
   sf.onclick=e=>{const b=e.target.closest('button'); if(b){S.ui.fmt=b.dataset.v; pf(); saveData(); renderCard();}};
   ['cw','ch'].forEach(id=>$(id).onchange=e=>{S.ui[id]=Math.max(300,+e.target.value||1080); e.target.value=S.ui[id]; saveData(); renderCard();});
   $('split').onchange=e=>{S.ui.split=e.target.checked; saveData(); renderCard();};
+  S.ui.cols=S.ui.cols==='2'?'2':'1'; const sc=$('segCols'), pc=()=>sc.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.ui.cols)); pc();
+  sc.onclick=e=>{const b=e.target.closest('button'); if(b){S.ui.cols=b.dataset.v; pc(); saveData(); renderCard();}};
+  const cfSet=fn=>{fn(CF()); saveData(); renderCard();};
+  $('cfBand').onchange=e=>cfSet(f=>f.band=e.target.value);
+  const tog=(arr,v)=>arr.includes(v)?arr.filter(x=>x!==v):[...arr,v];
+  $('cfSt').onclick=e=>{const b=e.target.closest('button'); if(b) cfSet(f=>f.sts=tog(f.sts,b.dataset.v));};
+  $('cfResp').onclick=e=>{const b=e.target.closest('button'); if(b) cfSet(f=>f.resps=tog(f.resps,b.dataset.v));};
+  $('cfTipo').onchange=e=>cfSet(f=>f.tipos=[...$('cfTipo').querySelectorAll('input:checked')].map(i=>i.value));
+  $('cfClear').onclick=()=>cfSet(f=>Object.assign(f,{band:'',sts:[],resps:[],tipos:[]}));
+  $('resOk').onclick=confirmResolve; $('resWhen').addEventListener('keydown',e=>{if(e.key==='Enter') confirmResolve();});
   $('btnJpg').onclick=exportAll;
   $('imgs').addEventListener('click',async e=>{
     const d=e.target.closest('[data-dl]'); if(d) registerSend(shots[+d.dataset.dl].ids);
     const b=e.target.closest('[data-cp]'); if(b){try{await navigator.clipboard.write([new ClipboardItem({'image/png':shots[+b.dataset.cp].png})]); registerSend(shots[+b.dataset.cp].ids); toast('Imagem copiada. Cole no WhatsApp.');}
       catch(_){toast('Cópia bloqueada: botão direito na imagem → Copiar imagem');}}});
   $('btnTxt').onclick=()=>{$('mTxtEl').textContent=makeText(); $('mTxt').classList.add('on');};
-  $('mTxtCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('mTxtEl').textContent); registerSend(ready().map(i=>i.id)); toast('Texto copiado');}
+  $('mTxtCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('mTxtEl').textContent); registerSend(cardItems().map(i=>i.id)); toast('Texto copiado');}
     catch(_){const r=document.createRange(); r.selectNodeContents($('mTxtEl')); getSelection().removeAllRanges(); getSelection().addRange(r); toast('Texto selecionado: Ctrl+C');}};
   // topo
   $('btnTroca').onclick=()=>SANDBOX?toast('Saia do modo exemplo para trocar de superintendência'):showGate();
   $('btnHelp').onclick=()=>openHelp();
   $('syncBtn').onclick=()=>{ if(ghOn()) (S.dirty||S.events.length||S.snaps.length?push():pull()); else toast(SANDBOX?'Modo exemplo: nada é enviado ao repositório.':'Os dados estão só neste navegador.',4000); };
-  $('lnkBI').href='dados/'+(location.hash||'');
+  $('lnkBI').href='dados/'+(location.hash||''); $('lnkAt').href='atual/'+(location.hash||'');
+  localDemo();
   addEventListener('resize',()=>{$('resInfo').textContent=fitPreview($('pv'),S.ui);});
   setInterval(()=>{ if(REGION&&ghOn()&&!S.dirty&&!busy&&document.visibilityState==='visible'&&Date.now()-S.lastPull>90e3) pull(true); },30e3);
   addEventListener('beforeunload',e=>{ if(ghOn()&&(S.dirty||S.events.length)){e.preventDefault(); e.returnValue='';} });
@@ -274,5 +301,25 @@ async function start(reg){
   if(reg&&REG(reg)&&(!ghConfigured()||await unlock(kwFromLink()||lsGet('kw','')))) return start(reg);
   showGate();
 })();
+/* confirmação de resolução, com data/hora opcional da conclusão */
+let RES_IT=null;
+const dtLocal=ts=>{const d=new Date(ts); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16);};
+function openResolve(it){ RES_IT=it; $('resWhat').innerHTML=`Nota <b>${esc(it.nota||'—')}</b> · ${esc(title(it.municipio)||'—')} · ${esc(tipoInfo(it.tipo).g)}. Ela aparece uma vez como resolvida no próximo card e depois sai da tela.`;
+  const now=dtLocal(Date.now()); $('resWhen').value=now; $('resWhen').max=now; $('mRes').classList.add('on'); }
+function confirmResolve(){ const it=RES_IT; if(!it) return; let ts=Date.now(); const v=$('resWhen').value;
+  if(v){ const t=new Date(v).getTime(); if(isNaN(t)) return toast('Data inválida'); if(t>Date.now()+60e3) return toast('A conclusão não pode ser no futuro'); if(it.criado&&isoDay(t)<it.criado) return toast('A conclusão não pode ser antes do registro da demanda ('+br(it.criado)+')'); ts=t; }
+  logEv('status',it,{de:it.status,para:'RES',concluido:new Date(ts).toISOString()}); it.statusAnt=it.status; it.status='RES'; it.resolvido=ts; touch(it);
+  $('mRes').classList.remove('on'); RES_IT=null; renderAll(); toast('Resolvida em '+new Date(ts).toLocaleString('pt-BR').slice(0,17)); }
+/* filtros do card: interface */
+function renderCF(){ const f=CF();
+  $('cfBand').value=f.band;
+  const chip=(list,sel,lab)=>list.map(v=>`<button type="button" data-v="${esc(v)}" class="${sel.includes(v)?'on':''}">${esc(lab(v))}</button>`).join('');
+  $('cfSt').innerHTML=chip(['PSR','PFP','PCP','RES'],f.sts,k=>ST[k].k);
+  $('cfResp').innerHTML=chip(RESPS,f.resps,title);
+  if(!$('cfTipo').childElementCount) $('cfTipo').innerHTML=TIPOS.map(t=>`<label><input type="checkbox" value="${t.k}"><i style="background:${t.bg}"></i>${esc(t.g)}</label>`).join('');
+  $('cfTipo').querySelectorAll('input').forEach(i=>i.checked=f.tipos.includes(i.value));
+  $('cfTipoSum').textContent=f.tipos.length?(f.tipos.length===1?TK(f.tipos[0]).g:`${f.tipos.length} tipos selecionados`):'Todos os tipos';
+  const tot=ready().length, n=cardItems().length; $('cfInfo').textContent=(f.band||f.sts.length||f.resps.length||f.tipos.length)?`${n} de ${tot} demandas no card`:'';
+}
 function renderGridCount(){const v=visible(); const pend=v.filter(i=>i.status!=='RES').length, res=v.length-pend, inc=v.filter(i=>missing(i).length).length;
   $('cnt').innerHTML=v.length?`${pend} pendente(s)${res?` · ${res} resolvida(s) aguardando envio`:''}${inc?` · <span style="color:#b42318">${inc} incompleta(s), fora do card</span>`:''}`:'';}

@@ -3,46 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Painel · Reincidência de Atendimento</title>
+<title>Histórico · Reincidência de Atendimento</title>
 <link rel="stylesheet" href="../assets/style.css">
 <style>
-  .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px}
-  .filters>div{min-width:140px}
-  .filters select,.filters input{padding:7px 9px;font-size:14px}
-  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px}
-  .kpi{background:#fff;border:1px solid var(--ln);border-radius:8px;padding:14px 16px}
-  .kpi .v{font-size:28px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
-  .kpi .l{font-size:13px;color:var(--mt);margin-top:4px}
-  .kpi .d{font-size:12px;color:var(--mt);margin-top:6px}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-  @media (max-width:1000px){.grid2{grid-template-columns:1fr}}
-  .grid2 .box{margin-bottom:0}
-  .full{grid-column:1/-1}
-  .box .sub{font-size:12.5px;color:var(--mt);margin:-8px 0 12px}
-  /* barras */
-  .bars{display:flex;flex-direction:column;gap:6px}
-  .brow{display:grid;grid-template-columns:150px 1fr 48px;gap:10px;align-items:center;font-size:13.5px}
-  .brow .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#344054}
-  .brow .tr{height:18px;position:relative}
-  .brow .fl{height:100%;border-radius:0 4px 4px 0;min-width:2px}
-  .brow .vl{text-align:right;font-variant-numeric:tabular-nums;color:#344054;font-weight:600}
-  .brow.stk .tr{display:flex;gap:2px}
-  .brow.stk .tr>div{height:100%}
-  .brow.stk .tr>div:last-child{border-radius:0 4px 4px 0}
-  .lg{display:flex;gap:14px;font-size:12.5px;color:var(--mt);margin-bottom:10px;flex-wrap:wrap}
-  .lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
-  /* mapa de calor */
-  table.hm{border-collapse:separate;border-spacing:2px;font-size:13px;width:100%}
-  table.hm th{font-weight:600;color:#475467;font-size:12px;padding:4px 6px;text-align:center;white-space:nowrap}
-  table.hm th.rl{text-align:left}
-  table.hm td{text-align:center;padding:6px 4px;border-radius:4px;font-variant-numeric:tabular-nums;min-width:48px}
-  table.hm td.rl{text-align:left;background:none;color:#344054;white-space:nowrap;padding-left:0}
-  table.hm td.tot{background:none;font-weight:600;color:#344054}
-  table.tb{border-collapse:collapse;width:100%;font-size:13.5px}
-  table.tb th{text-align:left;font-size:12px;color:#475467;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--ln)}
-  table.tb td{padding:7px 8px;border-bottom:1px solid #eef0f3}
-  #tip{position:fixed;pointer-events:none;background:#1f2733;color:#fff;font-size:12.5px;padding:6px 9px;border-radius:5px;z-index:400;display:none;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.2)}
-  svg .hov{fill:transparent;cursor:default}
   /* auditoria */
   .modal.aud .mc{max-width:98vw;width:98vw;height:94vh;display:flex;flex-direction:column;padding:16px 18px}
   .tabs{display:flex;gap:4px;border-bottom:1px solid var(--ln);margin:10px 0 12px}
@@ -60,7 +23,7 @@
 <body>
 
 <div id="gate"><div class="lc">
-  <div class="lh"><b>Painel · Reincidência</b><span>Distribuidora <span data-dist></span></span></div>
+  <div class="lh"><b>Histórico · Reincidência</b><span>Distribuidora <span data-dist></span></span></div>
   <div class="lb"><label class="f">Palavra-chave do link</label><input class="inp" type="password" id="kw">
     <div class="err" id="gErr"></div><button class="btn pri" id="kwGo" style="width:100%">Abrir</button></div>
 </div></div>
@@ -68,7 +31,7 @@
 <header class="top">
   <span class="mark"></span>
   <h1>Reincidência de Atendimento <span>· <span data-dist></span></span></h1>
-  <nav><a href="../" id="lnkDem">Demandas</a><a href="./" class="on">Painel</a></nav>
+  <nav><a href="../" id="lnkDem">Demandas</a><a href="../atual/" id="lnkAt">Situação atual</a><a href="./" class="on">Histórico</a></nav>
   <span class="sp"></span>
   <button class="hbtn sync" id="syncBtn" title="Atualizar"><i></i><span id="syncTxt"></span></button>
   <button class="hbtn" id="btnEx" title="Abre um ambiente de teste com dados fictícios, só para você"></button>

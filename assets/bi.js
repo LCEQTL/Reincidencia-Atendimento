@@ -1,10 +1,10 @@
 /* =====================================================================
-   Painel (BI) e auditoria
+   Histórico (BI completo) e auditoria
    ===================================================================== */
 WHO='painel';
 let HIST={events:[],snaps:[]};
 const F={per:'30',de:'',ate:'',reg:'',rg:'',base:'',resp:'',tipo:''}; let DEF_REG='';
-const fmtN=n=>Number(n).toLocaleString('pt-BR');
+
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
 
 /* ---------- filtros ---------- */
@@ -22,41 +22,6 @@ function fillFilters(){
   sel('fResp',RESPS,F.resp,title,'Todos');
   sel('fTipo',TIPOS.map(t=>t.k),F.tipo,k=>TK(k).g,'Todos');
   $('fCus').style.display=F.per==='cus'?'':'none';
-}
-
-/* ---------- dica ao passar o mouse ---------- */
-document.addEventListener('mousemove',e=>{const t=e.target.closest('[data-tip]'), tip=$('tip'); if(!t){tip.style.display='none';return;}
-  tip.innerHTML=t.dataset.tip; tip.style.display='block'; const w=tip.offsetWidth; tip.style.left=Math.min(innerWidth-w-8,e.clientX+12)+'px'; tip.style.top=(e.clientY+14)+'px';});
-
-/* ---------- gráficos ---------- */
-const NAVY='#2f4b7c';
-function bars(el,rows,{color=NAVY,unit=''}={}){ // rows: [{l,v,c?,tip?}]
-  if(!rows.length){el.innerHTML='<div class="hint">Sem dados no período.</div>';return;}
-  const max=Math.max(...rows.map(r=>r.v),1);
-  el.innerHTML=`<div class="bars">${rows.map(r=>`<div class="brow" data-tip="${esc(r.tip||`${r.l}: <b>${fmtN(r.v)}</b>${unit}`)}"><span class="nm" title="${esc(r.l)}">${esc(r.l)}</span><span class="tr"><span class="fl" style="display:block;width:${r.v/max*100}%;background:${r.c||color}"></span></span><span class="vl">${fmtN(r.v)}</span></div>`).join('')}</div>`;
-}
-function stacked(el,rows,keys){ // rows: [{l,parts:{k:v}}], keys: [{k,l,c}]
-  const max=Math.max(...rows.map(r=>keys.reduce((a,k)=>a+(r.parts[k.k]||0),0)),1);
-  el.innerHTML=`<div class="lg">${keys.map(k=>`<span><i style="background:${k.c}"></i>${k.l}</span>`).join('')}</div><div class="bars">${rows.map(r=>{const tot=keys.reduce((a,k)=>a+(r.parts[k.k]||0),0);
-    return `<div class="brow stk"><span class="nm">${esc(r.l)}</span><span class="tr" style="width:${tot/max*100}%">${keys.filter(k=>r.parts[k.k]).map(k=>`<div style="flex:${r.parts[k.k]};background:${k.c}" data-tip="${esc(r.l)} · ${k.l}: <b>${r.parts[k.k]}</b>"></div>`).join('')}</span><span class="vl">${tot}</span></div>`;}).join('')}</div>`;
-}
-function lines(el,labels,series){ // series: [{l,c,v:[]}]
-  const W=Math.max(el.clientWidth,320), H=220, P={l:34,r:70,t:10,b:26}, n=labels.length, max=Math.max(...series.flatMap(s=>s.v),1);
-  const x=i=>P.l+(n<2?0:i*(W-P.l-P.r)/(n-1)), y=v=>P.t+(H-P.t-P.b)*(1-v/max);
-  const ticks=[0,Math.ceil(max/2),max];
-  let s=`<svg width="${W}" height="${H}" style="display:block">`;
-  ticks.forEach(t=>{s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y(t)}" y2="${y(t)}" stroke="#eef0f3"/><text x="${P.l-6}" y="${y(t)+4}" font-size="11" fill="#98a2b3" text-anchor="end">${t}</text>`;});
-  const step=Math.ceil(n/8); labels.forEach((l,i)=>{if(i%step===0||i===n-1) s+=`<text x="${x(i)}" y="${H-8}" font-size="11" fill="#98a2b3" text-anchor="middle">${esc(l)}</text>`;});
-  series.forEach(se=>{s+=`<polyline fill="none" stroke="${se.c}" stroke-width="2" points="${se.v.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`;
-    se.v.forEach((v,i)=>{s+=`<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${se.c}"/>`;});
-    s+=`<text x="${x(n-1)+8}" y="${y(se.v[n-1])+4}" font-size="12" fill="#344054">${esc(se.l)}</text>`;});
-  const bw=n<2?W:(W-P.l-P.r)/(n-1);
-  labels.forEach((l,i)=>{s+=`<rect class="hov" x="${x(i)-bw/2}" y="${P.t}" width="${bw}" height="${H-P.t-P.b}" data-tip="${esc(l)}<br>${series.map(se=>`${se.l}: <b>${se.v[i]}</b>`).join('<br>')}"/>`;});
-  el.innerHTML=s+'</svg>'+`<div class="lg" style="margin:6px 0 0">${series.map(se=>`<span><i style="background:${se.c}"></i>${se.l}</span>`).join('')}</div>`;
-}
-function heat(v,max){ // azul sequencial, claro → escuro
-  const t=max?v/max:0, a=[238,243,251], b=[31,78,140], c=a.map((x,i)=>Math.round(x+(b[i]-x)*t));
-  return {bg:v?`rgb(${c})`:'#f6f7f9',fg:t>.55?'#fff':'#344054'};
 }
 
 /* ---------- painel ---------- */
@@ -221,7 +186,7 @@ async function loadAll(){ setSync(ghOn()?'run':'pend',SANDBOX?'Modo exemplo':ghO
   render();
 }
 (async function init(){
-  await loadCfg(); loadData(); brand(); wireModals();
+  await loadCfg(); loadData(); localDemo(); brand(); wireModals();
   // cada superintendência abre o painel já filtrado na sua (dá para trocar no filtro)
   DEF_REG=SANDBOX?SANDBOX.reg:(lsGet('regiao','')||''); F.reg=DEF_REG;
   sandboxUI(()=>F.reg||lsGet('regiao',''));
@@ -234,7 +199,7 @@ async function loadAll(){ setSync(ghOn()?'run':'pend',SANDBOX?'Modo exemplo':ghO
   ['cdDia','cdReg','cdSplit'].forEach(id=>$(id).onchange=cardInfo); $('cdGo').onclick=cardExport;
   $('btnHelp').onclick=()=>openHelp('painel');
   $('syncBtn').onclick=loadAll;
-  $('lnkDem').href='../'+(location.hash||'');
+  $('lnkDem').href='../'+(location.hash||''); $('lnkAt').href='../atual/'+(location.hash||'');
   addEventListener('resize',()=>{clearTimeout(window._rz); window._rz=setTimeout(render,200);});
   // auditoria
   let audOK=false;

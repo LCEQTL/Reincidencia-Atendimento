@@ -11,6 +11,11 @@ const TIPOS=[ // sev = prioridade (maior primeiro) · low = sempre no fim do gru
   {k:'E810',v:'FALTA DE ENERGIA - ENTRE 8 E 10 DIAS', g:'Falta energia · 8–10 dias',b:'8–10',u:'DIAS', sh:'8–10 dias',bg:'#dc2626',fg:'#ffffff',sev:4},
   {k:'E10', v:'FALTA DE ENERGIA - ACIMA DE 10 DIAS',  g:'Falta energia · +10 dias', b:'+10', u:'DIAS', sh:'+10 dias', bg:'#7f1d1d',fg:'#ffffff',sev:5},
   {k:'PLA', v:'PLA',                                   g:'PLA',                      b:'PLA', u:'OBRAS',sh:'PLA',      bg:'#0f766e',fg:'#ffffff',sev:1.5,resp:'OBRAS'},
+  {k:'TEN', v:'NÍVEL DE TENSÃO',                       g:'Nível de tensão',          b:'TENSÃO',u:'NÍVEL DE',sh:'Nível tensão',bg:'#0e7490',fg:'#ffffff',sev:0.95,resp:'MANUTENÇÃO'},
+  {k:'REJP',v:'REJEIÇÃO (POSTE AVARIADO)',             g:'Rejeição · poste avariado',b:'POSTE',u:'REJEIÇÃO',sh:'Poste avariado',bg:'#4d7c0f',fg:'#ffffff',sev:0.9,resp:'MANUTENÇÃO'},
+  {k:'OSC', v:'OSCILAÇÃO DE ENERGIA',                  g:'Oscilação de energia',     b:'OSCIL.',u:'ENERGIA',sh:'Oscilação',  bg:'#4338ca',fg:'#ffffff',sev:0.85,resp:'STC'},
+  {k:'REAV',v:'REAVALIAÇÃO DE NECESSIDADE DE OBRAS',   g:'Reavaliação de obras',     b:'OBRAS',u:'REAVALIAÇÃO',sh:'Reav. obras',bg:'#0369a1',fg:'#ffffff',sev:0.8,resps:['STC','OBRAS']},
+  {k:'SKY', v:'REJEIÇÃO (SKY)',                         g:'Rejeição · SKY',           b:'SKY', u:'REJEIÇÃO',sh:'Rejeição SKY',bg:'#be185d',fg:'#ffffff',sev:0.75,resp:'STC'},
   {k:'SGFI',v:'FALTA DE ENERGIA SGFI',                g:'Falta energia · SGFI',     b:'SGFI',u:'FALTA ENERGIA',sh:'SGFI',bg:'#8b5a2b',fg:'#ffffff',sev:0.5,low:1,resp:'RELACIONAMENTO'},
   {k:'COM', v:'SERVIÇO COMERCIAL FORA DO PRAZO',      g:'Serv. comercial fora prazo',b:'SERV.',u:'COMERCIAL',sh:'Comercial',bg:'#334155',fg:'#ffffff',sev:0,low:1},
 ];
@@ -115,6 +120,7 @@ function loadData(){
   S={items:[],events:[],snaps:[],ui:{},dirty:false,lastPull:0,...lsGet('data',{})};
   S.items.forEach(i=>{i.avisos=i.avisos||[]; i.adj=i.adj||0; i.upd=i.upd||Date.now(); i.regional=i.regional||''; i.base=i.base||'';});
 }
+function localDemo(){ if(location.protocol==='file:'&&!SANDBOX&&!ghConfigured()&&!S.items.length&&!lsGet('exemploFeito',false)){const m=makeMock(); S.items=m.items; S.events=m.events; S.snaps=m.snaps; saveData(); lsSet('exemploFeito',true);} }
 function saveData(){
   if(SANDBOX){ SANDBOX.data={items:S.items,events:S.events,snaps:S.snaps}; lsSet('sandbox',SANDBOX); const real=lsGet('data',{}); real.ui=S.ui; lsSet('data',real); return; }
   lsSet('data',S);}
@@ -237,14 +243,19 @@ const CARD_CSS=`
 .sm .n{font-size:64px;font-weight:900;line-height:1}
 .sm .l{font-size:20px;font-weight:700;color:#4b5563;margin-top:6px;white-space:nowrap}
 .rgh{font-size:22px;font-weight:800;color:#4b5563;margin:28px 0 12px;letter-spacing:.5px}
-.rgs{display:flex;gap:8px}
-.rgs>div{flex:1;border-radius:12px;padding:12px 0;text-align:center}
+.rgs{display:grid;gap:8px}
+.rgs>div{border-radius:12px;padding:12px 4px;text-align:center;min-width:0}
+.rgs .l{overflow:hidden;text-overflow:ellipsis}
 .rgs .n{font-size:46px;font-weight:900;line-height:1}
-.rgs .l{font-size:17px;font-weight:800;margin-top:5px;white-space:nowrap}
+.rgs .l{font-size:20px;font-weight:800;margin-top:5px;white-space:nowrap}
 .ls{margin-top:28px;display:flex;flex-direction:column;gap:12px}
 .it{height:132px;background:#fff;border-radius:16px;border:2px solid #e5e7eb;display:flex;overflow:hidden}
-.it.fy{background:#fff8d9;border:2px solid #ecd27a}
-.it.fr{background:#fdeaea;border:2px solid #eba3a3}
+.it.fy{background:#fff1b3;border:4px solid #e6b800}
+.it.fr{background:#ffd9d9;border:4px solid #d93636}
+.fgc{display:inline-block;font-weight:900;border-radius:7px;letter-spacing:.5px;white-space:nowrap}
+.fgc.y{background:#f2c200;color:#111827}.fgc.r{background:#d93636;color:#fff}
+.it .tg .fgc{font-size:20px;padding:3px 11px}
+.c2 .it .rt .fgc{font-size:13px;padding:2px 7px;margin-top:4px}
 .it .rg{width:178px;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
 .it .rg .b{font-size:54px;font-weight:900;letter-spacing:-1px}
 .it .rg .b.sm2{font-size:29px;letter-spacing:0}
@@ -254,8 +265,10 @@ const CARD_CSS=`
 .it .tg{display:flex;gap:8px;margin-top:8px;white-space:nowrap}
 .it .tg span{font-size:22px;font-weight:900;padding:3px 11px;border-radius:7px;letter-spacing:.3px}
 .it .tg .bs{border:3px solid #111827;color:#111827;padding:0 10px;max-width:440px;overflow:hidden;text-overflow:ellipsis}
-.it .l3{font-size:17px;color:#9ca3af;margin-top:7px;white-space:nowrap}
-.it.fy .l3,.it.fr .l3{color:#6b7280}
+.it .l3{font-size:18px;color:#4b5563;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .l3 .nt{background:#e5e7eb;color:#111827;font-weight:800;padding:1px 8px;border-radius:6px}
+.it.fy .l3 .nt,.it.fr .l3 .nt{background:#fff}
+.it.fy .l3,.it.fr .l3{color:#374151}
 .it .rt{width:250px;flex:0 0 auto;padding-right:24px;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;text-align:right}
 .it .st{font-size:24px;font-weight:900;display:flex;align-items:center;gap:10px;white-space:nowrap}
 .it .st i{width:18px;height:18px;border-radius:50%;display:inline-block;flex:0 0 auto}
@@ -273,12 +286,20 @@ const CARD_CSS=`
 .ls.cp{gap:8px}
 .ls.cp .it{height:98px}
 .cpp .sm>div{padding:12px 20px}.cpp .sm .n{font-size:52px}.cpp .sm .l{font-size:18px;margin-top:4px}
-.cpp .rgh{margin:18px 0 10px;font-size:20px}.cpp .rgs>div{padding:8px 0}.cpp .rgs .n{font-size:38px}.cpp .rgs .l{font-size:16px}
+.cpp .rgh{margin:18px 0 10px;font-size:20px}.cpp .rgs>div{padding:8px 0}.cpp .rgs .n{font-size:38px}.cpp .rgs .l{font-size:18px}
 .cpp .ls{margin-top:20px}.cpp .bd{padding-top:28px}
 .ls.cp .it .rg .b{font-size:46px}.ls.cp .it .rg .b.sm2{font-size:26px}.ls.cp .it .rg .s{font-size:18px}
-.ls.cp .it .mu{font-size:29px}.ls.cp .it .tg{margin-top:4px}.ls.cp .it .tg span{font-size:19px}.ls.cp .it .l3{font-size:16px;margin-top:4px}
+.ls.cp .it .mu{font-size:29px}.ls.cp .it .tg{margin-top:4px}.ls.cp .it .tg span{font-size:19px}.ls.cp .it .l3{font-size:17px;margin-top:4px}
 .ls.cp .it .st{font-size:22px}.ls.cp .it .av{font-size:19px;margin-top:4px;padding:2px 10px}.ls.cp .it .sb{font-size:17px;margin-top:3px}
 .ls.cp .gh b{font-size:23px;padding:3px 14px}.ls.cp .gh span{font-size:18px}.ls.cp .gh~.gh{margin-top:8px}
+.ls .g2c{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ls.cp .g2c{gap:8px}
+.c2 .it{height:116px}.ls.cp.c2 .it{height:100px}
+.c2 .it .rg{width:108px}.c2 .it .rg .b{font-size:38px}.c2 .it .rg .b.sm2{font-size:21px}.c2 .it .rg .s{font-size:13px;letter-spacing:.5px}
+.c2 .it .md{padding:0 12px}.c2 .it .mu{font-size:25px}.c2 .it .tg{margin-top:5px}.c2 .it .tg span{font-size:15px;padding:1px 7px}.c2 .it .tg .bs{border-width:2px;max-width:230px}
+.c2 .it .l3{font-size:16px;margin-top:5px}
+.c2 .it .rt{width:150px;padding-right:12px}.c2 .it .st{font-size:17px;gap:6px}.c2 .it .st i{width:12px;height:12px}.c2 .it .sb{font-size:14px;margin-top:4px}.c2 .it .av{font-size:14px;margin-top:5px;padding:2px 8px}
+.ls.cp.c2 .it .rg .b{font-size:34px}.ls.cp.c2 .it .mu{font-size:23px}.ls.cp.c2 .it .tg span{font-size:14px}.ls.cp.c2 .it .st{font-size:16px}.ls.cp.c2 .it .av{font-size:13px}
 .none{background:#fff;border:2px dashed #d1d5db;border-radius:16px;padding:40px;text-align:center;color:#6b7280;font-size:30px;font-weight:700;margin-top:28px}`;
 document.head.insertAdjacentHTML('beforeend',`<style id="cardcss">${CARD_CSS}</style>`);
 
@@ -294,31 +315,38 @@ function pageH(ui){const f=ui.fmt; if(f==='11') return 1080; if(f==='auto') retu
 function buildPages(all,label,o={}){
   const dt=o.dt||todayISO(), PH=pageH(o.ui||S.ui), its=sorted(all);
   const c={PSR:0,PFP:0,PCP:0,RES:0}; all.forEach(i=>c[i.status]++);
-  const rgCount=TIPOS.map(t=>all.filter(i=>tipoInfo(i.tipo).k===t.k&&i.status!=='RES').length);
+  const c2=(o.ui||S.ui).cols==='2';
+  const rgOn=TIPOS.map(t=>({t,n:all.filter(i=>tipoInfo(i.tipo).k===t.k&&i.status!=='RES').length})).filter(x=>x.n);
+  const rgCols=rgOn.length>7?Math.ceil(rgOn.length/2):7;   // até 7 por linha; mais que isso, 2 linhas
   const [d,m,y]=br(dt).split('/');
-  const head=(pi,n)=>`<div class="hd">${TRI}<div class="t"><div class="t1">REINCIDÊNCIA</div><div class="t2">Atendimento ao cliente · ${esc(label)}</div></div>
+  const head=(pi,n)=>`<div class="hd">${TRI}<div class="t"><div class="t1">REINCIDÊNCIA</div><div class="t2" style="font-size:${label.length<=22?28:label.length<=34?23:19}px">Atendimento ao cliente · ${esc(label)}</div></div>
       <div class="dt"><div class="d1">${d}/${m}</div><div class="d2">${n>1?`Parte ${pi+1} de ${n}`:y}</div></div></div>`;
   const summ=`<div class="sm"><div><div class="n">${all.length}</div><div class="l">Demandas</div></div>
       ${['PSR','PFP','PCP','RES'].map(k=>`<div><div class="n" style="color:${c[k]?ST[k].c:'#c4c9d1'}">${c[k]}</div><div class="l">${k==='RES'?'Resolvidas':ST[k].k}</div></div>`).join('')}</div>
-      <div class="rgh">PENDENTES POR TIPO</div>
-      <div class="rgs">${TIPOS.map((t,i)=>{const on=rgCount[i]>0;return `<div style="background:${on?t.bg:'#e5e7eb'};color:${on?t.fg:'#9ca3af'}"><div class="n">${rgCount[i]}</div><div class="l">${t.sh}</div></div>`;}).join('')}</div>`;
+      ${rgOn.length?`<div class="rgh">PENDENTES POR TIPO</div>
+      <div class="rgs" style="grid-template-columns:repeat(${rgCols},1fr)">${rgOn.map(({t,n})=>`<div style="background:${t.bg};color:${t.fg}"><div class="n">${n}</div><div class="l" ${t.sh.length>10?'style="font-size:17px"':''}>${t.sh}</div></div>`).join('')}</div>`:''}`;
   const itemHTML=it=>{const t=tipoInfo(it.tipo),st=ST[it.status]||ST.PSR,av=avisoN(it),fl=flag(it);
     const dias=it.criado?daysBetween(it.criado,dt):0, venc=it.prazo&&it.status!=='RES'&&it.prazo<dt;
     const sub=venc?`<span style="color:#b91c1c">Prazo vencido ${brShort(it.prazo)}</span>`:it.prazo&&it.status!=='RES'?`Prazo ${brShort(it.prazo)}`:dias>0&&it.status!=='RES'?`Há ${dias} dia${dias>1?'s':''}`:'';
-    const l3=[it.regional&&norm(it.regional)!==norm(it.base)?'Regional '+title(it.regional):'',`Nota ${it.nota||'—'}`,it.conta?`CC ${it.conta}`:'',it.canal?title(it.canal):''].filter(Boolean).join('  ·  ');
-    return `<div class="it ${fl?'f'+fl:''}"><div class="rg" style="background:${t.bg};color:${t.fg}"><div class="b ${t.b.length>4?'sm2':''}">${esc(t.b)}</div><div class="s" ${t.u.length>10?'style="font-size:16px;letter-spacing:.5px"':''}>${esc(t.u)}</div></div>
-      <div class="md"><div class="mu">${esc(title(it.municipio)||'—')}</div>
-        <div class="tg">${it.base?`<span class="bs">BASE ${esc(it.base)}</span>`:'<span class="bs" style="border-color:#9ca3af;color:#9ca3af">SEM BASE</span>'}${o.showReg&&REG(it.regiao)?`<span class="bs" style="border-color:#6b7280;color:#4b5563">${esc(REG(it.regiao).nome.toUpperCase())}</span>`:''}</div>
-        <div class="l3">${esc(l3)}</div></div>
+    const nt=`<span class="nt">Nota ${esc(it.nota||'—')}</span>`;
+    const l3=c2?nt:[nt,...[it.regional&&norm(it.regional)!==norm(it.base)?'Regional '+title(it.regional):'',it.conta?`CC ${it.conta}`:'',it.canal?title(it.canal):''].filter(Boolean).map(esc)].join('  ·  ');
+    const fgc='';   // bandeira: só o contorno e o fundo do item, sem etiqueta
+    const uSt=t.u.length>10?`style="font-size:${c2?11:16}px;letter-spacing:.3px"`:'';
+    return `<div class="it ${fl?'f'+fl:''}"><div class="rg" style="background:${t.bg};color:${t.fg}"><div class="b ${t.b.length>4?'sm2':''}">${esc(t.b)}</div><div class="s" ${uSt}>${esc(t.u)}</div></div>
+      <div class="md"><div class="mu" ${c2&&(it.municipio||'').length>15?`style="font-size:${(it.municipio||'').length>21?18:21}px"`:''}>${esc(title(it.municipio)||'—')}</div>
+        <div class="tg">${it.base?`<span class="bs">BASE ${esc(it.base)}</span>`:'<span class="bs" style="border-color:#9ca3af;color:#9ca3af">SEM BASE</span>'}${o.showReg&&REG(it.regiao)?`<span class="bs" style="border-color:#6b7280;color:#4b5563">${esc(REG(it.regiao).nome.toUpperCase())}</span>`:''}${c2?'':fgc}</div>
+        <div class="l3">${l3}</div></div>
       <div class="rt"><div class="st" style="color:${st.c}"><i style="background:${st.c}"></i>${st.k}</div>
-        ${sub?`<div class="sb">${sub}</div>`:''}${it.status!=='RES'?`<div class="av n">${av}º aviso</div>`:''}</div></div>`;};
+        ${c2&&fgc?fgc:sub?`<div class="sb">${sub}</div>`:''}${it.status!=='RES'?`<div class="av n">${av}º aviso</div>`:''}</div></div>`;};
   const ghead=(g,cont)=>{const k={PSR:0,PFP:0,PCP:0,RES:0}; g.its.forEach(i=>k[i.status]++);
     const parts=['PSR','PFP','PCP','RES'].filter(s=>k[s]).map(s=>`<em style="color:${ST[s].c}">${k[s]} ${s==='RES'?'resolvida'+(k[s]>1?'s':''):ST[s].k.toLowerCase()}</em>`).join(' · ');
     return `<div class="gh"><b>${esc(g.r||'SEM RESPONSÁVEL')}</b><span class="ln"></span><span>${cont?'continuação':parts}</span></div>`;};
   const blocks=[]; groupOf(its).forEach(g=>{blocks.push({h:1,g}); g.its.forEach(it=>blocks.push({g,id:it.id,html:itemHTML(it)}));});
   const pageHTML=(pi,n,bl,compact)=>{
-    const list=bl.map(b=>b.h?ghead(b.g,b.cont):b.html).join('');
-    const body=!all.length?'<div class="none">Nenhuma demanda</div>':(pi===0?summ:'')+`<div class="ls ${compact?'cp':''}" ${pi?'style="margin-top:0"':''}>${list}</div>`;
+    let list='';
+    if(c2){ let open=false; for(const b of bl){ if(b.h){ if(open) list+='</div>'; list+=ghead(b.g,b.cont); open=false; } else { if(!open){list+='<div class="g2c">'; open=true;} list+=b.html; } } if(open) list+='</div>'; }
+    else list=bl.map(b=>b.h?ghead(b.g,b.cont):b.html).join('');
+    const body=!all.length?'<div class="none">Nenhuma demanda</div>':(pi===0?summ:'')+`<div class="ls ${compact?'cp':''} ${c2?'c2':''}" ${pi?'style="margin-top:0"':''}>${list}</div>`;
     return `<div class="pg ${compact?'cpp':''} ${PH?'':'auto'}" style="height:${PH?PH+'px':'auto'}">${head(pi,n)}<div class="bd">${body}</div></div>`;};
   const out=(pgs,compact)=>pgs.map((bl,pi)=>({html:pageHTML(pi,pgs.length,bl,compact&&pi===0),ids:bl.filter(b=>b.id).map(b=>b.id)}));
   if(!PH) return out([blocks],false);
@@ -339,16 +367,16 @@ function cardSets(items,label,o={}){
   return groupOf(items).map(g=>{const l=`${label} · ${title(g.r||'Sem responsável')}`; return {label:l,resp:g.r||'Sem responsável',pages:buildPages(g.its,l,o)};});
 }
 async function toImage(node,ui){
-  const w=1080,h=node.offsetHeight, k=outW(ui||S.ui)/1080, W=Math.round(w*k), Hh=Math.round(h*k);
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject x="0" y="0" width="${w}" height="${h}"><div xmlns="http://www.w3.org/1999/xhtml"><style>${CARD_CSS}</style>${new XMLSerializer().serializeToString(node)}</div></foreignObject></svg>`;
+  const HD=2, w=1080,h=node.offsetHeight, k=outW(ui||S.ui)/1080*HD, W=Math.round(w*k), Hh=Math.round(h*k);   // HD: o dobro de pixels, texto mais nítido
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${Hh}" viewBox="0 0 ${w} ${h}"><foreignObject x="0" y="0" width="${w}" height="${h}"><div xmlns="http://www.w3.org/1999/xhtml"><style>${CARD_CSS}</style>${new XMLSerializer().serializeToString(node)}</div></foreignObject></svg>`;
   const img=new Image(); await new Promise((ok,ko)=>{img.onload=ok;img.onerror=ko;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);});
   const cv=document.createElement('canvas'); cv.width=W; cv.height=Hh; const ctx=cv.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,Hh); ctx.drawImage(img,0,0,W,Hh);
-  return {jpg:cv.toDataURL('image/jpeg',0.93),png:await new Promise(r=>cv.toBlob(r,'image/png'))};
+  return {jpg:cv.toDataURL('image/jpeg',0.95),png:await new Promise(r=>cv.toBlob(r,'image/png'))};
 }
 // prévia escalada
 function fitPreview(box,ui){const ws=box.querySelectorAll('.pv-wrap'), n=ws.length, avail=box.clientWidth, w=Math.min(n>1?(avail-16)/2:avail,520), sc=w/1080;
   ws.forEach(el=>{const h=el.querySelector('.pg').offsetHeight; el.style.width=w+'px';el.style.height=h*sc+'px';el.firstChild.style.transform=`scale(${sc})`;});
-  const pg=box.querySelector('.pg'); return pg?`Saída: ${outW(ui)} × ${Math.round(pg.offsetHeight*outW(ui)/1080)} px${n>1?` · ${n} imagens`:''}`:'';}
+  const pg=box.querySelector('.pg'); return pg?`Saída: ${outW(ui)*2} × ${Math.round(pg.offsetHeight*outW(ui)/1080)*2} px (alta definição)${n>1?` · ${n} imagens`:''}`:'';}
 
 /* =====================================================================
    DADOS DE EXEMPLO (marcados com exemplo:true — fáceis de apagar)
@@ -359,8 +387,8 @@ function makeMock(days=45,onlyReg=null){
   const wpick=pairs=>{const t=pairs.reduce((a,p)=>a+p[1],0); let r=rnd()*t; for(const [v,w] of pairs){if((r-=w)<0) return v;} return pairs[0][0];};
   const items=[],events=[],snaps=[], now=Date.now(), dayMs=864e5;
   const regW=[['SUL',5],['METRO',4],['NORTE',3]].filter(r=>!onlyReg||r[0]===onlyReg);
-  const tipoW=[['E24',6],['E35',5],['E57',4],['E810',3],['E10',2],['PLA',2],['SGFI',3],['COM',4]];
-  const respOf=k=>k==='PLA'?'OBRAS':k==='SGFI'?'RELACIONAMENTO':k==='COM'?'STC':(rnd()<.85?'MANUTENÇÃO':'STC');
+  const tipoW=[['E24',6],['E35',5],['E57',4],['E810',3],['E10',2],['PLA',2],['TEN',2],['REJP',2],['OSC',2],['REAV',1],['SKY',1],['SGFI',3],['COM',4]];
+  const respOf=k=>{const t=TK(k); if(t.resp) return t.resp; if(t.resps) return pick(t.resps); return k==='COM'?'STC':(rnd()<.85?'MANUTENÇÃO':'STC');};
   const contas=[]; let nota=1021300000;
   const at=(dayAgo,h)=>{const d=new Date(now-dayAgo*dayMs); d.setHours(h,Math.floor(rnd()*50),0,0); return d.getTime();};
   const ev=(ts,e,it,x={})=>events.push({ts:new Date(ts).toISOString(),perfil:it.regiao.toLowerCase(),regiao:it.regiao,ev:e,id:it.id,nota:it.nota,tipo:tipoInfo(it.tipo).k,resp:it.resp,base:it.base,regional:it.regional,municipio:it.municipio,exemplo:true,...x});
@@ -368,17 +396,17 @@ function makeMock(days=45,onlyReg=null){
   const slow={'BOM JESUS':1.8,'CAMPO MAIOR':1.6,'PIRIPIRI':1.5,'SAO RAIMUNDO NONATO':1.4};
   for(let dAgo=days;dAgo>=0;dAgo--){
     const wd=new Date(now-dAgo*dayMs).getDay(); if(wd===0) continue;
-    const n=wd===6?1:2+Math.floor(rnd()*4);
+    const n=wd===6?1:3+Math.floor(rnd()*5);
     for(let i=0;i<n;i++){
       const reg=wpick(regW), mun=pick(MUN.filter(m=>m.reg===reg)); if(!mun) continue;
       const k=wpick(tipoW), resp=respOf(k);
       let conta; if(contas.length>8&&rnd()<.1) conta=pick(contas); else {conta=String(3000000000+Math.floor(rnd()*9e8)); contas.push(conta);}
       const created=at(dAgo,8+Math.floor(rnd()*8));
       const it={id:'ex'+(nota++).toString(36)+Math.floor(rnd()*1e4),exemplo:true,regiao:reg,tipo:TK(k).v,municipio:mun.m,base:mun.b,regional:mun.rg,conta,nota:String(nota),
-        resp,status:'PSR',prazo:'',canal:rnd()<.55?'DELFOS':'PRESENCIAL',obs:'',criado:isoDay(created),avisos:[],adj:0,upd:created,por:reg.toLowerCase()};
+        resp,status:'PSR',prazo:'',band:(r=>r<.08?'r':r<.28?'y':'')(rnd()),canal:rnd()<.55?'DELFOS':'PRESENCIAL',obs:'',criado:isoDay(created),avisos:[],adj:0,upd:created,por:reg.toLowerCase()};
       // quanto tempo para resolver (dias); algumas continuam abertas
       const base=(slow[mun.b]||1)*(resp==='OBRAS'?2:resp==='RELACIONAMENTO'?1.3:1);
-      const ttr=Math.round((1+rnd()*6)*base);
+      const ttr=Math.round((2+rnd()*9)*base);
       const resolveAgo=dAgo-ttr;
       if(rnd()<.45){it.status='PCP'; it.prazo=isoDay(created+(2+Math.floor(rnd()*6))*dayMs);}
       items.push(it); ev(created,'criado',it);
@@ -403,6 +431,46 @@ function makeMock(days=45,onlyReg=null){
   return {items,events,snaps};
 }
 const snapOf=i=>({band:i.band||'',id:i.id,nota:i.nota,conta:i.conta,regiao:i.regiao,regional:i.regional,base:i.base,municipio:i.municipio,tipo:tipoInfo(i.tipo).k,resp:i.resp,status:i.status,prazo:i.prazo,canal:i.canal,criado:i.criado});
+
+/* =====================================================================
+   GRÁFICOS (Histórico e Situação atual)
+   ===================================================================== */
+const fmtN=n=>Number(n).toLocaleString('pt-BR');
+/* ---------- dica ao passar o mouse ---------- */
+document.addEventListener('mousemove',e=>{const tip=$('tip'); if(!tip) return; const t=e.target.closest('[data-tip]'); if(!t){tip.style.display='none';return;}
+  tip.innerHTML=t.dataset.tip; tip.style.display='block'; const w=tip.offsetWidth; tip.style.left=Math.min(innerWidth-w-8,e.clientX+12)+'px'; tip.style.top=(e.clientY+14)+'px';});
+
+/* ---------- gráficos ---------- */
+const NAVY='#2f4b7c';
+function bars(el,rows,{color=NAVY,unit=''}={}){ // rows: [{l,v,c?,tip?}]
+  if(!rows.length){el.innerHTML='<div class="hint">Sem dados no período.</div>';return;}
+  const max=Math.max(...rows.map(r=>r.v),1);
+  el.innerHTML=`<div class="bars">${rows.map(r=>`<div class="brow" data-tip="${esc(r.tip||`${r.l}: <b>${fmtN(r.v)}</b>${unit}`)}"><span class="nm" title="${esc(r.l)}">${esc(r.l)}</span><span class="tr"><span class="fl" style="display:block;width:${r.v/max*100}%;background:${r.c||color}"></span></span><span class="vl">${fmtN(r.v)}</span></div>`).join('')}</div>`;
+}
+function stacked(el,rows,keys){ // rows: [{l,parts:{k:v}}], keys: [{k,l,c}]
+  const max=Math.max(...rows.map(r=>keys.reduce((a,k)=>a+(r.parts[k.k]||0),0)),1);
+  el.innerHTML=`<div class="lg">${keys.map(k=>`<span><i style="background:${k.c}"></i>${k.l}</span>`).join('')}</div><div class="bars">${rows.map(r=>{const tot=keys.reduce((a,k)=>a+(r.parts[k.k]||0),0);
+    return `<div class="brow stk"><span class="nm">${esc(r.l)}</span><span class="tr" style="width:${tot/max*100}%">${keys.filter(k=>r.parts[k.k]).map(k=>`<div style="flex:${r.parts[k.k]};background:${k.c}" data-tip="${esc(r.l)} · ${k.l}: <b>${r.parts[k.k]}</b>"></div>`).join('')}</span><span class="vl">${tot}</span></div>`;}).join('')}</div>`;
+}
+function lines(el,labels,series){ // series: [{l,c,v:[]}]
+  const W=Math.max(el.clientWidth,320), H=220, P={l:34,r:70,t:10,b:26}, n=labels.length, max=Math.max(...series.flatMap(s=>s.v),1);
+  const x=i=>P.l+(n<2?0:i*(W-P.l-P.r)/(n-1)), y=v=>P.t+(H-P.t-P.b)*(1-v/max);
+  const ticks=[0,Math.ceil(max/2),max];
+  let s=`<svg width="${W}" height="${H}" style="display:block">`;
+  ticks.forEach(t=>{s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y(t)}" y2="${y(t)}" stroke="#eef0f3"/><text x="${P.l-6}" y="${y(t)+4}" font-size="11" fill="#98a2b3" text-anchor="end">${t}</text>`;});
+  const step=Math.ceil(n/8); labels.forEach((l,i)=>{if(i%step===0||i===n-1) s+=`<text x="${x(i)}" y="${H-8}" font-size="11" fill="#98a2b3" text-anchor="middle">${esc(l)}</text>`;});
+  series.forEach(se=>{s+=`<polyline fill="none" stroke="${se.c}" stroke-width="2" points="${se.v.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`;
+    se.v.forEach((v,i)=>{s+=`<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${se.c}"/>`;});
+    s+=`<text x="${x(n-1)+8}" y="${y(se.v[n-1])+4}" font-size="12" fill="#344054">${esc(se.l)}</text>`;});
+  const bw=n<2?W:(W-P.l-P.r)/(n-1);
+  labels.forEach((l,i)=>{s+=`<rect class="hov" x="${x(i)-bw/2}" y="${P.t}" width="${bw}" height="${H-P.t-P.b}" data-tip="${esc(l)}<br>${series.map(se=>`${se.l}: <b>${se.v[i]}</b>`).join('<br>')}"/>`;});
+  el.innerHTML=s+'</svg>'+`<div class="lg" style="margin:6px 0 0">${series.map(se=>`<span><i style="background:${se.c}"></i>${se.l}</span>`).join('')}</div>`;
+}
+function heat(v,max){ // azul sequencial, claro → escuro
+  const t=max?v/max:0, a=[238,243,251], b=[31,78,140], c=a.map((x,i)=>Math.round(x+(b[i]-x)*t));
+  return {bg:v?`rgb(${c})`:'#f6f7f9',fg:t>.55?'#fff':'#344054'};
+}
+
 
 /* ---------- interface comum ---------- */
 function sandboxUI(getReg){

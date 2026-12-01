@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Situação atual · Reincidência de Atendimento</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  .kpis .kpi.alert .v{color:#b42318}
+  .kpi i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:1px}
+  table.tb td.c{text-align:center}
+  table.tb tr.fr td:first-child{box-shadow:inset 4px 0 0 #d64545}
+  table.tb tr.fy td:first-child{box-shadow:inset 4px 0 0 #f2c200}
+  .pill{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap}
+  .upd{font-size:13px;color:var(--mt);margin:-6px 0 14px}
+</style>
+</head>
+<body>
+
+<div id="gate"><div class="lc">
+  <div class="lh"><b>Situação atual · Reincidência</b><span>Distribuidora <span data-dist></span></span></div>
+  <div class="lb"><label class="f">Palavra-chave do link</label><input class="inp" type="password" id="kw">
+    <div class="err" id="gErr"></div><button class="btn pri" id="kwGo" style="width:100%">Abrir</button></div>
+</div></div>
+
+<header class="top">
+  <span class="mark"></span>
+  <h1>Reincidência de Atendimento <span>· <span data-dist></span></span></h1>
+  <nav><a href="../" id="lnkDem">Demandas</a><a href="./" class="on">Situação atual</a><a href="../dados/" id="lnkBI">Histórico</a></nav>
+  <span class="sp"></span>
+  <button class="hbtn sync" id="syncBtn" title="Atualizar"><i></i><span id="syncTxt"></span></button>
+  <button class="hbtn" id="btnEx" title="Abre um ambiente de teste com dados fictícios, só para você"></button>
+  <button class="hbtn help" id="btnHelp" title="Ajuda">?</button>
+</header>
+
+<main>
+  <div class="upd" id="upd"></div>
+  <div class="filters">
+    <div><label class="f">Superintendência</label><select class="inp" id="fReg"></select></div>
+    <div><label class="f">Regional</label><select class="inp" id="fRg"></select></div>
+    <div><label class="f">Base</label><select class="inp" id="fBase"></select></div>
+    <div><label class="f">Responsável</label><select class="inp" id="fResp"></select></div>
+    <div><label class="f">Tipo</label><select class="inp" id="fTipo"></select></div>
+    <div><label class="f">Bandeira</label><select class="inp" id="fBand"><option value="">Todas</option><option value="r">Vermelha</option><option value="y">Amarela</option><option value="any">Com bandeira</option><option value="none">Sem bandeira</option></select></div>
+    <div style="min-width:0"><button class="btn" id="fClear">Limpar filtros</button></div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid2">
+    <div class="box full" id="boxSup"><h3>Por superintendência</h3><div class="sub">Demandas abertas agora</div><div id="cSup"></div></div>
+    <div class="box"><h3>Abertas por responsável</h3><div class="sub">Separadas por status</div><div id="cResp"></div></div>
+    <div class="box"><h3>Abertas por base</h3><div class="sub">As 12 bases com mais demandas abertas</div><div id="cBase"></div></div>
+    <div class="box"><h3>Abertas por tipo</h3><div class="sub">Pendentes agora</div><div id="cTipo"></div></div>
+    <div class="box"><h3>Tempo em aberto</h3><div class="sub">Dias desde o registro da demanda</div><div id="cAge"></div></div>
+    <div class="box full"><h3>Prazos vencidos e vencendo</h3><div class="sub">Demandas com prazo vencido, para hoje ou para amanhã</div><div id="cPrazo"></div></div>
+    <div class="box full"><h3>Mais críticas agora</h3><div class="sub">Ordem: bandeira vermelha, amarela, depois mais avisos e mais dias em aberto</div><div id="cCrit"></div></div>
+  </div>
+</main>
+
+<footer><span>Reincidência de Atendimento · <span data-dist></span></span><span class="sp"></span><span>Contato: <a data-mail href="#"></a></span></footer>
+
+<div class="modal help" id="mHelp"><div class="mc">
+  <div class="mh"><b>Ajuda</b><span style="flex:1"></span><button class="btn sm" data-close>Fechar</button></div>
+  <iframe id="helpFrame" title="Ajuda"></iframe>
+</div></div>
+<div id="tip"></div>
+<div id="toast"></div>
+<script>window.BASE='../';</script>
+<script src="../assets/municipios-local.js"></script>
+<script src="../assets/core.js"></script>
+<script src="../assets/atual.js"></script>
+</body>
+</html>

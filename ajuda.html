@@ -32,7 +32,7 @@
 <nav class="toc">
   <a href="#entrar">1. Entrar</a><a href="#campos">2. Campos da tabela</a><a href="#ligados">3. Município, base e regional</a>
   <a href="#preencher">4. Preencher mais rápido</a><a href="#resolver">5. Resolver e excluir</a><a href="#avisos">6. Avisos e bandeiras</a>
-  <a href="#card">7. Gerar e enviar o card</a><a href="#painel">8. Painel</a><a href="#exemplo">9. Modo exemplo</a><a href="#duvidas">10. Dúvidas comuns</a>
+  <a href="#card">7. Gerar e enviar o card</a><a href="#painel">8. Situação atual e Histórico</a><a href="#exemplo">9. Modo exemplo</a><a href="#duvidas">10. Dúvidas comuns</a>
 </nav>
 
 <h2 id="entrar">1. Entrar</h2>
@@ -47,7 +47,9 @@ Com erro, clique no indicador para tentar de novo.</p>
 <p>Os campos com <span class="req">*</span> são obrigatórios. A célula vazia fica rosada, e a linha incompleta <b>não entra no card</b> até ser completada.</p>
 <table>
   <tr><th>Campo</th><th>O que colocar</th></tr>
-  <tr><td>Tipo de serviço <span class="req">*</span></td><td>O tipo da reclamação. Para falta de energia, escolha a faixa de tempo (até 24h, 3–5, 5–7, 8–10 ou mais de 10 dias). <b>SGFI</b> preenche o responsável como Relacionamento, e <b>PLA</b> como Obras.</td></tr>
+  <tr><td>Tipo de serviço <span class="req">*</span></td><td>O tipo da reclamação. Para falta de energia, escolha a faixa de tempo (até 24h, 3–5, 5–7, 8–10 ou mais de 10 dias). Alguns tipos já preenchem o responsável:
+    <b>SGFI</b> → Relacionamento; <b>PLA</b> → Obras; <b>Nível de tensão</b> e <b>Rejeição (poste avariado)</b> → Manutenção; <b>Oscilação de energia</b> e <b>Rejeição (SKY)</b> → STC.
+    Em <b>Reavaliação de necessidade de obras</b>, o responsável só pode ser STC ou Obras.</td></tr>
   <tr><td>Município <span class="req">*</span></td><td>Digite e escolha da lista. Só são aceitos os municípios cadastrados na sua superintendência. Ao escolher, base e regional se preenchem sozinhas.</td></tr>
   <tr><td>Base <span class="req">*</span></td><td>A base que atende o município. Escolher a base primeiro limita a lista de municípios aos daquela base.</td></tr>
   <tr><td>Regional <span class="req">*</span></td><td>A regional da base. Normalmente se preenche sozinha.</td></tr>
@@ -84,7 +86,7 @@ Com erro, clique no indicador para tentar de novo.</p>
 
 <h2 id="resolver">5. Resolver e excluir</h2>
 <ul>
-  <li><b>Resolver</b> marca a demanda como resolvida. Ela fica apagada na tabela, aparece <b>uma única vez</b> como "Resolvido" no próximo card baixado e depois sai da tela sozinha. Antes do envio, <b>Desfazer</b> volta atrás.</li>
+  <li><b>Resolver</b> abre uma confirmação com a <b>data e hora da conclusão</b>. Ela já vem com o horário atual; ajuste se o serviço foi concluído antes, porque o tempo até resolver usa essa data (o campo é opcional). Depois de confirmada, a demanda fica apagada na tabela, aparece <b>uma única vez</b> como "Resolvido" no próximo card baixado e depois sai da tela sozinha. Antes do envio, <b>Desfazer</b> volta atrás.</li>
   <li><b>✕</b> exclui a linha (clique duas vezes para confirmar). Use só para lançamento errado. Para demanda atendida, use Resolver.</li>
 </ul>
 
@@ -101,14 +103,26 @@ Com erro, clique no indicador para tentar de novo.</p>
 <ol>
   <li>Confira se não há linhas incompletas. O contador no topo da tabela avisa.</li>
   <li>Escolha o formato. <b>Vertical 4:5</b> é o que melhor aparece na prévia do WhatsApp; <b>Cabe tudo</b> faz uma imagem só, comprida; <b>Personalizado</b> aceita qualquer tamanho.</li>
+  <li>Escolha <b>1 ou 2 colunas</b>. Com 2 colunas cabem mais demandas por imagem, em letra um pouco menor.</li>
   <li>Marque <b>Um card por responsável</b> se quiser mandar uma imagem para cada área.</li>
+  <li>Use <b>Filtrar o card</b> para mandar só uma parte: só bandeira vermelha, só alguns tipos de serviço, só alguns status ou só algumas áreas. O filtro aparece no título da imagem, e só as demandas que estão na imagem baixada contam aviso.</li>
   <li>Clique em <b>Gerar imagem</b> e depois em <b>Baixar</b> ou <b>Copiar</b> (para colar direto no WhatsApp Web com <kbd>Ctrl</kbd>+<kbd>V</kbd>).</li>
 </ol>
 <p>Dentro de cada responsável, a ordem é: faixa de falta de energia mais grave primeiro e, no empate, quem tem mais avisos. SGFI e serviço comercial ficam no fim, e as resolvidas por último.</p>
 <p><b>Texto resumido</b> gera uma versão curta em texto para colar no grupo. Copiar o texto também conta como envio.</p>
 
-<h2 id="painel">8. Painel</h2>
-<p>A aba <b>Painel</b> abre já filtrada na sua superintendência; para ver as outras, troque no filtro. Os filtros ficam no topo (período, superintendência, regional, base, responsável e tipo) e valem para todos os gráficos.</p>
+<h2 id="painel">8. Situação atual e Histórico</h2>
+<h3 id="atual">Situação atual</h3>
+<p>Retrato do que está aberto <b>agora</b>:
+<ul>
+  <li>quantas demandas estão sem retorno, fora do prazo ou com prazo vencido, e quantas têm bandeira;</li>
+  <li>abertas por responsável, base, tipo e tempo em aberto;</li>
+  <li>prazos vencidos e vencendo até amanhã;</li>
+  <li>as 20 demandas mais críticas.</li>
+</ul>
+Abre filtrada na sua superintendência. Sem filtro, mostra também o comparativo entre as superintendências.</p>
+<h3>Histórico</h3>
+<p>A aba <b>Histórico</b> abre já filtrada na sua superintendência; para ver as outras, troque no filtro. Os filtros ficam no topo (período, superintendência, regional, base, responsável e tipo) e valem para todos os gráficos.</p>
 <table>
   <tr><th>Bloco</th><th>O que mostra</th></tr>
   <tr><td>Números do topo</td><td>Recebidas e resolvidas no período, abertas agora, tempo médio até resolver, reavisos, % que chegaram ao 3º aviso e cards enviados.</td></tr>
