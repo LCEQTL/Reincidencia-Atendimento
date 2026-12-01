@@ -64,8 +64,11 @@ table.g tr.res td>*:not(.act){opacity:.55}
 table.g tr.off td{background:#f7f7f8;color:#98a2b3}
 .av{display:flex;align-items:center;justify-content:center;gap:5px;padding:0 4px}
 .av b{min-width:30px;text-align:center;font-size:13px;font-weight:600;border-radius:4px;padding:2px 0}
-.av b.y{background:#fbf3d5;color:#8a6a00}.av b.r{background:#fbe4e2;color:#b42318}
 .av button{border:1px solid var(--ln);background:#fff;border-radius:4px;width:22px;height:22px;cursor:pointer;color:var(--mt);line-height:1;padding:0;font-size:13px}
+.bnd{display:flex;gap:6px;justify-content:center;align-items:center}
+.bnd button{width:22px;height:22px;border-radius:4px;background:#fff;cursor:pointer;padding:0}
+.bnd button.y{border:2px solid #e0b400}.bnd button.y.on{background:#f2c200}
+.bnd button.r{border:2px solid #d64545}.bnd button.r.on{background:#d64545}
 .act{display:flex;gap:4px;justify-content:center;align-items:center;padding:0 4px}
 .act button{border:1px solid var(--ln);background:#fff;border-radius:5px;height:28px;cursor:pointer;color:var(--tx);font:inherit;font-size:12.5px;padding:0 8px}
 .act button.ok:hover{border-color:#2e7d4f;color:#2e7d4f}

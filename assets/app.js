@@ -11,7 +11,7 @@ const COLS=[
   {k:'n',l:'',w:34,fix:1},
   {k:'tipo',l:'Tipo de serviço',w:215,req:1},{k:'municipio',l:'Município',w:190,req:1},{k:'base',l:'Base',w:160,req:1},{k:'regional',l:'Regional',w:140,req:1},
   {k:'nota',l:'Nº da nota',w:115,req:1},{k:'conta',l:'Conta contrato',w:140},{k:'resp',l:'Responsável',w:150,req:1},{k:'status',l:'Status',w:145,req:1},
-  {k:'prazo',l:'Prazo',w:140,req:2},{k:'canal',l:'Canal',w:110},{k:'obs',l:'Relato (só no texto)',w:240},{k:'aviso',l:'Aviso',w:100},{k:'act',l:'',w:118,fix:1}];
+  {k:'prazo',l:'Prazo',w:140,req:2},{k:'canal',l:'Canal',w:110},{k:'obs',l:'Relato (só no texto)',w:240},{k:'aviso',l:'Aviso',w:90},{k:'band',l:'Bandeira',w:92},{k:'act',l:'',w:118,fix:1}];
 const colW=c=>(S.ui.colw&&S.ui.colw[c.k])||c.w;
 function gridHead(){
   $('cg').innerHTML=COLS.map(c=>`<col style="width:${colW(c)}px">`).join('');
@@ -34,7 +34,8 @@ function rowHTML(it,i){
     prazo:td('prazo',`<input data-f="prazo" type="date" value="${esc(it.prazo||'')}">`),
     canal:td('canal',`<select data-f="canal" style="color:var(--mt)">${opts(CANAIS,it.canal,title)}</select>`),
     obs:td('obs',`<input data-f="obs" value="${esc(it.obs||'')}" title="${esc(it.obs||'')}">`),
-    aviso:`<td>${res?'<div class="av hint" style="line-height:1.2">sai no<br>próximo envio</div>':`<div class="av"><button data-av="-1" title="Diminuir">−</button><b class="${fl}">${av}º</b><button data-av="1" title="Aumentar">+</button></div>`}</td>`,
+    aviso:`<td>${res?'<div class="av hint" style="line-height:1.2">sai no<br>próximo envio</div>':`<div class="av"><button data-av="-1" title="Diminuir">−</button><b>${av}º</b><button data-av="1" title="Aumentar">+</button></div>`}</td>`,
+    band:`<td><div class="bnd"><button class="y ${it.band==='y'?'on':''}" data-band="y" title="Bandeira amarela"></button><button class="r ${it.band==='r'?'on':''}" data-band="r" title="Bandeira vermelha"></button></div></td>`,
     act:`<td><div class="act">${res?'<button data-undo>Desfazer</button>':'<button class="ok" data-res title="Marcar como resolvida">Resolver</button>'}<button class="x" data-del title="Excluir">✕</button></div></td>`,
   };
   return `<tr data-id="${it.id}" class="${res?'res':''}">${COLS.map(c=>cell[c.k]).join('')}</tr>`;
@@ -185,7 +186,7 @@ function makeText(){
   for(const g of groupOf(its)){
     t+=`\n*${g.r||'SEM RESPONSÁVEL'}*\n`;
     g.its.forEach(i=>{const av=avisoN(i),fl=flag(i);
-      t+=`${ST[i.status].e} *${tipoInfo(i.tipo).sh}* · ${title(i.municipio)} (base ${title(i.base)}) · nota ${i.nota}`+((i.status==='PCP'||i.status==='PFP')&&i.prazo?` · prazo ${brShort(i.prazo)}`:'')+(fl?` · ${av}º aviso`:'')+(i.obs?`\n    _${i.obs}_`:'')+'\n';});
+      t+=`${ST[i.status].e} *${tipoInfo(i.tipo).sh}* · ${title(i.municipio)} (base ${title(i.base)}) · nota ${i.nota}`+((i.status==='PCP'||i.status==='PFP')&&i.prazo?` · prazo ${brShort(i.prazo)}`:'')+(i.status!=='RES'?` · ${av}º aviso`:'')+(fl==='r'?' · 🟥':fl==='y'?' · 🟨':'')+(i.obs?`\n    _${i.obs}_`:'')+'\n';});
   }
   return t.trim();
 }
@@ -223,6 +224,7 @@ async function start(reg){
     touch(it); refreshRow(it); renderGridCount(); clearTimeout(rT); rT=setTimeout(renderCard,120);});
   rows.addEventListener('click',e=>{const tr=e.target.closest('tr'); if(!tr||!tr.dataset.id) return; const it=S.items.find(x=>x.id===tr.dataset.id); const b=e.target.closest('button'); if(!b) return;
     if(b.dataset.av){it.adj=(it.adj||0)+(+b.dataset.av); if(avisoN(it)<1) it.adj++; logEv('aviso_ajuste',it,{para:avisoN(it)}); touch(it); renderAll();}
+    if(b.dataset.band){const old=it.band||''; it.band=old===b.dataset.band?'':b.dataset.band; logEv('alterado',it,{campo:'bandeira',de:old,para:it.band}); touch(it); renderAll(); return;}
     if(b.hasAttribute('data-res')){logEv('status',it,{de:it.status,para:'RES'}); it.statusAnt=it.status; it.status='RES'; it.resolvido=Date.now(); touch(it); renderAll();}
     if(b.hasAttribute('data-undo')){logEv('status',it,{de:'RES',para:it.statusAnt||'PSR'}); it.status=it.statusAnt||'PSR'; it.resolvido=null; touch(it); renderAll();}
     if(b.hasAttribute('data-del')){ if(b.classList.contains('arm')){it.del=true; logEv('excluido',it); touch(it); renderAll();}

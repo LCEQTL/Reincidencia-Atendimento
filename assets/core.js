@@ -127,7 +127,7 @@ function touch(it){it.upd=Date.now(); it.por=WHO; S.dirty=true; saveData(); sche
 /* ---------- avisos e bandeiras ---------- */
 const recent=it=>{const a=it.avisos||[]; return a.length&&Date.now()-a[a.length-1]<WIN;};
 const avisoN=it=>it._aviso!=null?it._aviso:Math.max(1,(it.avisos||[]).length+(it.adj||0)+(recent(it)?0:1));
-const flag=it=>it.status==='RES'?'':(avisoN(it)<=2?'y':'r');      // 1º–2º amarela · 3º+ vermelha
+const flag=it=>it.status==='RES'?'':(it.band||'');   // bandeira marcada à mão: quantas vezes o cliente foi reclamar pessoalmente (y = amarela, r = vermelha)
 const avisosDados=it=>(it.avisos||[]).length+(it.adj||0);           // avisos já enviados
 
 /* ---------- campos obrigatórios ---------- */
@@ -263,6 +263,7 @@ const CARD_CSS=`
 .it .av{font-size:21px;font-weight:900;margin-top:8px;padding:4px 12px;border-radius:8px;white-space:nowrap}
 .it .av.y{background:#f2c200;color:#111827}
 .it .av.r{background:#c81e1e;color:#fff}
+.it .av.n{background:#e5e7eb;color:#374151}
 .gh{display:flex;align-items:center;gap:16px;margin-top:6px}
 .gh b{background:#111827;color:#fff;font-size:28px;font-weight:900;padding:6px 18px;border-radius:10px;letter-spacing:1px}
 .gh .ln{flex:1;height:3px;background:#d1d5db;border-radius:2px}
@@ -310,7 +311,7 @@ function buildPages(all,label,o={}){
         <div class="tg">${it.base?`<span class="bs">BASE ${esc(it.base)}</span>`:'<span class="bs" style="border-color:#9ca3af;color:#9ca3af">SEM BASE</span>'}${o.showReg&&REG(it.regiao)?`<span class="bs" style="border-color:#6b7280;color:#4b5563">${esc(REG(it.regiao).nome.toUpperCase())}</span>`:''}</div>
         <div class="l3">${esc(l3)}</div></div>
       <div class="rt"><div class="st" style="color:${st.c}"><i style="background:${st.c}"></i>${st.k}</div>
-        ${sub?`<div class="sb">${sub}</div>`:''}${fl?`<div class="av ${fl}">${av}º aviso</div>`:''}</div></div>`;};
+        ${sub?`<div class="sb">${sub}</div>`:''}${it.status!=='RES'?`<div class="av n">${av}º aviso</div>`:''}</div></div>`;};
   const ghead=(g,cont)=>{const k={PSR:0,PFP:0,PCP:0,RES:0}; g.its.forEach(i=>k[i.status]++);
     const parts=['PSR','PFP','PCP','RES'].filter(s=>k[s]).map(s=>`<em style="color:${ST[s].c}">${k[s]} ${s==='RES'?'resolvida'+(k[s]>1?'s':''):ST[s].k.toLowerCase()}</em>`).join(' · ');
     return `<div class="gh"><b>${esc(g.r||'SEM RESPONSÁVEL')}</b><span class="ln"></span><span>${cont?'continuação':parts}</span></div>`;};
@@ -401,7 +402,7 @@ function makeMock(days=45,onlyReg=null){
   items.forEach(i=>{delete i._res; delete i._pfp; i.upd=now;});
   return {items,events,snaps};
 }
-const snapOf=i=>({id:i.id,nota:i.nota,conta:i.conta,regiao:i.regiao,regional:i.regional,base:i.base,municipio:i.municipio,tipo:tipoInfo(i.tipo).k,resp:i.resp,status:i.status,prazo:i.prazo,canal:i.canal,criado:i.criado});
+const snapOf=i=>({band:i.band||'',id:i.id,nota:i.nota,conta:i.conta,regiao:i.regiao,regional:i.regional,base:i.base,municipio:i.municipio,tipo:tipoInfo(i.tipo).k,resp:i.resp,status:i.status,prazo:i.prazo,canal:i.canal,criado:i.criado});
 
 /* ---------- interface comum ---------- */
 function sandboxUI(getReg){
