@@ -140,7 +140,7 @@ function openCfg(){
   $('cDist').value=CFG.distribuidora; $('cMail').value=CFG.contato; $('cAudPw').value='';
   $('cRegs').innerHTML=CFG.regioes.map(r=>`<div><label class="f">${esc(r.id)} · nome</label><input class="inp" data-rn="${r.id}" value="${esc(r.nome)}"><label class="f" style="margin-top:8px">Regionais (uma por linha)</label><textarea data-rg="${r.id}" style="min-height:70px">${esc(r.regionais.join('\n'))}</textarea></div>`).join('');
   $('cMun').value=munCSV(MUN); munInfo();
-  $('gOwner').value=CFG.gh.owner; $('gRepo').value=CFG.gh.repo; $('gMain').value=CFG.gh.main||'main'; $('gBranch').value=CFG.gh.branch||'dados'; $('gTok').value=''; $('gKw').value='';
+  $('gLer').value=''; $('gOwner').value=CFG.gh.owner; $('gRepo').value=CFG.gh.repo; $('gMain').value=CFG.gh.main||'main'; $('gBranch').value=CFG.gh.branch||'dados'; $('gTok').value=''; $('gKw').value='';
   ghState();
 }
 function collectRegs(){return CFG.regioes.map(r=>({...r,nome:document.querySelector(`[data-rn="${r.id}"]`).value.trim()||r.nome,regionais:document.querySelector(`[data-rg="${r.id}"]`).value.split('\n').map(x=>x.trim().toUpperCase()).filter(Boolean)}));}
@@ -162,6 +162,11 @@ async function collectCfg(){
   if(kw&&!tok&&!TOKEN) throw new Error('Informe o token');
   if(tok||kw){ if(CFG.gh.salt&&DKEY&&kw!==lsGet('kw','')) throw new Error('Trocar a palavra-chave deixaria os dados já gravados ilegíveis. Use a mesma.');
     c.gh.tok=await encryptToken(tok||TOKEN,kw); if(!c.gh.salt) c.gh.salt=b64(crypto.getRandomValues(new Uint8Array(16))); nk={t:tok||TOKEN,kw}; }
+  const ler=$('gLer').value.trim();
+  if(ler){ const mk=nk?nk.kw:lsGet('kw',''); if(!mk||READONLY||!(TOKEN||nk)) throw new Error('Para criar a palavra de leitura, entre com a palavra-chave principal');
+    if(nkw(ler)===nkw(mk)) throw new Error('A palavra de leitura precisa ser diferente da principal');
+    const raw=b64(await pbkdf2(nkw(mk),unb64(c.gh.salt),300000)), s2=b64(crypto.getRandomValues(new Uint8Array(16)));
+    const box=await seal(await aesKey(nkw(ler),s2,400000),raw); c.gh.ler={s:s2,i:box.i,c:box.c,it:400000}; }
   c.rev=Date.now(); return {c,nk};
 }
 async function saveCfg(pub){
@@ -178,8 +183,8 @@ async function saveCfg(pub){
    INICIALIZAÇÃO
    ===================================================================== */
 onData=()=>render();
-async function loadAll(){ setSync(ghOn()?'run':'pend',SANDBOX?'Modo exemplo':ghOn()?'Carregando…':'Dados deste navegador');
-  if(ghOn()){ await pull(true); try{HIST=await pullHistory(); setSync('ok','Atualizado');}catch(e){console.error(e); setSync('err','Erro ao ler o histórico');} }
+async function loadAll(){ readonlyUI(); setSync(canRead()?'run':'pend',SANDBOX?'Modo exemplo':canRead()?'Carregando…':'Dados deste navegador');
+  if(canRead()){ await pull(true); try{HIST=await pullHistory(); setSync('ok',READONLY?'Somente leitura':'Atualizado');}catch(e){console.error(e); setSync('err','Erro ao ler o histórico');} }
   else HIST={events:S.events,snaps:S.snaps};
   const pool=HIST.snaps.filter(s=>!F.reg||s.escopo===F.reg), last=pool.map(s=>s.ts).sort().pop();
   if(F.reg) $('cdReg').value=F.reg; if(last&&!$('cdDia').value){$('cdDia').value=isoDay(last); const ls=pool.filter(s=>s.ts===last)[0]; if(ls) $('cdReg').value=ls.escopo;}
@@ -203,7 +208,7 @@ async function loadAll(){ setSync(ghOn()?'run':'pend',SANDBOX?'Modo exemplo':ghO
   addEventListener('resize',()=>{clearTimeout(window._rz); window._rz=setTimeout(render,200);});
   // auditoria
   let audOK=false;
-  $('btnAud').onclick=()=>{ if(audOK){renderAud(); $('mAud').classList.add('on'); return;} $('passErr').textContent=''; $('audPass').value=''; $('mPass').classList.add('on'); setTimeout(()=>$('audPass').focus(),50); };
+  $('btnAud').onclick=()=>{ if(READONLY) return; if(audOK){renderAud(); $('mAud').classList.add('on'); return;} $('passErr').textContent=''; $('audPass').value=''; $('mPass').classList.add('on'); setTimeout(()=>$('audPass').focus(),50); };
   $('passForm').onsubmit=async e=>{e.preventDefault(); const h=await hashPass($('audPass').value,CFG.auditoria.s);
     if(h.h!==CFG.auditoria.h){$('passErr').textContent='Senha incorreta'; return;}
     audOK=true; WHO='auditoria'; $('mPass').classList.remove('on'); renderAud(); $('mAud').classList.add('on');};

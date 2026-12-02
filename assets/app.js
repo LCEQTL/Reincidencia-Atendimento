@@ -218,6 +218,7 @@ function showGate(msg){
     lsSet('regiao',b.dataset.r); start(b.dataset.r);};
 }
 async function start(reg){
+  if(READONLY){ location.replace('atual/'+(location.hash||'')); return; }
   REGION=reg; WHO=reg.toLowerCase(); $('gate').style.display='none'; $('who').textContent=regLabel();
   setSync(ghOn()?'run':'pend',SANDBOX?'Modo exemplo':ghOn()?'Conectando…':'Salvo neste navegador');
   renderAll();
@@ -298,6 +299,7 @@ async function start(reg){
 
   if(SANDBOX) return start(SANDBOX.reg);
   const reg=lsGet('regiao',null);
+  if(ghConfigured()&&await unlock(kwFromLink()||lsGet('kw',''))&&READONLY){ location.replace('atual/'+(location.hash||'')); return; }
   if(reg&&REG(reg)&&(!ghConfigured()||await unlock(kwFromLink()||lsGet('kw','')))) return start(reg);
   showGate();
 })();

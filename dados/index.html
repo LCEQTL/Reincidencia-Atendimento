@@ -108,6 +108,8 @@
     <div class="g4"><div><label class="f">Dono</label><input class="inp" id="gOwner"></div><div><label class="f">Repositório</label><input class="inp" id="gRepo"></div>
       <div><label class="f">Branch do site</label><input class="inp" id="gMain"></div><div><label class="f">Branch de dados</label><input class="inp" id="gBranch"></div></div>
     <div class="g3" style="grid-template-columns:2fr 1fr;margin-top:12px"><div><label class="f">Token (vazio = mantém o atual)</label><input class="inp" type="password" id="gTok" autocomplete="off"></div><div><label class="f">Palavra-chave do link</label><input class="inp" type="password" id="gKw" autocomplete="off"></div></div>
+    <div class="g3" style="grid-template-columns:1fr 2fr;margin-top:12px"><div><label class="f">Nova palavra-chave de leitura (focais)</label><input class="inp" type="password" id="gLer" autocomplete="off" placeholder="vazio = mantém a atual"></div>
+      <div class="hint" style="align-self:end">Quem entra com ela vê a Situação atual e o Histórico, mas não consegue gravar nada. Trocar aqui invalida a anterior.</div></div>
     <p class="hint" id="gState" style="margin:10px 0 0"></p><div id="gLink"></div>
     <div class="bar" style="margin:20px 0 6px"><button class="btn" id="cTest">Testar conexão</button><button class="btn" id="cDl">Baixar config.json e municipios.csv</button><span class="sp"></span>
       <button class="btn" id="cSave">Salvar neste navegador</button><button class="btn pri" id="cPub">Salvar e publicar no repositório</button></div>

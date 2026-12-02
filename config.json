@@ -1,5 +1,5 @@
 {
- "rev": 1,
+ "rev": 1796218594396,
  "distribuidora": "Piauí",
  "contato": "lucas.cruz@equatorialenergia.com.br",
  "regioes": [
@@ -41,6 +41,12 @@
    "c": "mCjpJ1SRjmlBd9Z6Kx83n6aVPfeHeSodDlbGEqf+68GnXHIwFW5wBMricDPxH8GolYC2iyrjQRQZvDZQgg+w9bJ3fbO9iIUQ/g42oZzJ368UubKGcBQ8Hcc/18aFcCg2fY2h3/e2lbBBHHBoSQ==",
    "it": 400000
   },
-  "salt": "YsOW9Apsn/duyjMx8cHonw=="
+  "salt": "YsOW9Apsn/duyjMx8cHonw==",
+  "ler": {
+   "s": "1I/Fao3sAJOWuXpjzbpi5A==",
+   "i": "IrqwozSDeiY1FLZC",
+   "c": "TibR5RnsUynPNYz6PMj+epsT+ke/5DSApL87iQnon08MZQLfN7Exjj2XIpS3/vqZsyjQqZ6lJKSERJ3K",
+   "it": 400000
+  }
  }
 }

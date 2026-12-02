@@ -58,7 +58,7 @@ function render(){
 }
 
 onData=()=>render();
-async function loadAll(){ setSync(ghOn()?'run':'pend',SANDBOX?'Modo exemplo':ghOn()?'Carregando…':'Dados deste navegador'); if(ghOn()) await pull(); render(); if(!ghOn()) setSync('pend',SANDBOX?'Modo exemplo':'Dados deste navegador'); }
+async function loadAll(){ readonlyUI(); setSync(canRead()?'run':'pend',SANDBOX?'Modo exemplo':canRead()?'Carregando…':'Dados deste navegador'); if(canRead()) await pull(); render(); if(!canRead()) setSync('pend',SANDBOX?'Modo exemplo':'Dados deste navegador'); }
 (async function init(){
   await loadCfg(); loadData(); localDemo(); brand(); wireModals();
   DEF_REG=SANDBOX?SANDBOX.reg:(lsGet('regiao','')||''); F.reg=DEF_REG;
@@ -68,7 +68,7 @@ async function loadAll(){ setSync(ghOn()?'run':'pend',SANDBOX?'Modo exemplo':ghO
   $('fClear').onclick=()=>{Object.assign(F,{reg:DEF_REG,rg:'',base:'',resp:'',tipo:'',band:''}); render();};
   $('btnHelp').onclick=()=>openHelp('atual'); $('syncBtn').onclick=loadAll;
   $('lnkDem').href='../'+(location.hash||''); $('lnkBI').href='../dados/'+(location.hash||'');
-  setInterval(()=>{ if(ghOn()&&!busy&&document.visibilityState==='visible') pull(true); },90e3);
+  setInterval(()=>{ if(canRead()&&!busy&&document.visibilityState==='visible') pull(true); },90e3);
   if(!SANDBOX&&ghConfigured()&&!(await unlock(kwFromLink()||lsGet('kw','')))){ $('gate').style.display='flex';
     $('kwGo').onclick=async()=>{ if(await unlock($('kw').value)){$('gate').style.display='none'; loadAll();} else $('gErr').textContent='Palavra-chave inválida'; }; return; }
   loadAll();

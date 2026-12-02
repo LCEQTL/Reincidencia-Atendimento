@@ -85,7 +85,9 @@ let CFG=null, MUN=[], TOKEN=null, DKEY=null, WHO='';
 let SANDBOX=null;   // {reg, data}
 let S={items:[],events:[],snaps:[],ui:{},dirty:false,lastPull:0};
 const REG=id=>CFG.regioes.find(r=>r.id===id);
-const ghOn=()=>!SANDBOX&&!!(CFG.gh.owner&&CFG.gh.repo&&TOKEN&&DKEY);
+const ghOn=()=>!SANDBOX&&!!(CFG.gh.owner&&CFG.gh.repo&&TOKEN&&DKEY);          // pode gravar
+const canRead=()=>!SANDBOX&&!!(CFG.gh.owner&&CFG.gh.repo&&DKEY);               // pode ler (inclui somente leitura)
+let READONLY=false;                                                            // entrou com a palavra-chave de leitura (focais)
 const ghConfigured=()=>!!(CFG.gh.owner&&CFG.gh.repo&&CFG.gh.tok);
 
 async function loadCfg(){
@@ -146,8 +148,12 @@ function missing(it){const m=REQ.filter(f=>!it[f]); if((it.status==='PCP'||it.st
 const nkw=k=>String(k||'').trim().toLowerCase();   // palavra-chave não diferencia maiúsculas
 async function unlock(kw){
   if(!CFG.gh.tok) return true; kw=nkw(kw); if(!kw) return false;
-  try{ TOKEN=await unseal(await aesKey(kw,CFG.gh.tok.s,CFG.gh.tok.it),CFG.gh.tok); DKEY=await aesKey(kw,CFG.gh.salt,300000); lsSet('kw',kw); return true; }
-  catch(_){TOKEN=null; DKEY=null; return false;}
+  try{ TOKEN=await unseal(await aesKey(kw,CFG.gh.tok.s,CFG.gh.tok.it),CFG.gh.tok); DKEY=await aesKey(kw,CFG.gh.salt,300000); READONLY=false; lsSet('kw',kw); return true; }
+  catch(_){TOKEN=null; DKEY=null;}
+  // palavra-chave de leitura: abre só a chave dos dados; o token de gravação nunca é liberado
+  if(CFG.gh.ler){ try{ const raw=unb64(await unseal(await aesKey(kw,CFG.gh.ler.s,CFG.gh.ler.it),CFG.gh.ler));
+    DKEY=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']); READONLY=true; lsSet('kw',kw); return true; }catch(_){DKEY=null;} }
+  return false;
 }
 const kwFromLink=()=>{try{return decodeURIComponent(location.hash.slice(1))}catch(_){return ''}};
 async function gh(path,opt={}){
@@ -156,6 +162,9 @@ async function gh(path,opt={}){
   return r.status===204?null:r.json();
 }
 async function ghRead(path,branch){
+  if(!TOKEN){ // somente leitura: arquivo público do repositório (dados continuam cifrados)
+    const r=await fetch(`https://raw.githubusercontent.com/${CFG.gh.owner}/${CFG.gh.repo}/${encodeURIComponent(branch)}/${path}?t=${Date.now()}`,{cache:'no-store'});
+    if(r.status===404) return null; if(!r.ok){const e=new Error('GitHub '+r.status);e.status=r.status;throw e;} return r.text(); }
   const r=await fetch(`https://api.github.com/repos/${CFG.gh.owner}/${CFG.gh.repo}/contents/${path}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`,{headers:{'Authorization':'Bearer '+TOKEN,'Accept':'application/vnd.github.raw','X-GitHub-Api-Version':'2022-11-28'},cache:'no-store'});
   if(r.status===404) return null; if(!r.ok){const e=new Error('GitHub '+r.status);e.status=r.status;throw e;} return r.text();
 }
@@ -180,24 +189,29 @@ const mergeBy=(a,b,k)=>{const seen=new Set(a.map(k)); return [...a,...b.filter(x
 
 let pushT=null, busy=false, onSync=()=>{}, onData=()=>{};
 function setSync(st,txt){const b=$('syncBtn'); if(!b) return; b.className='hbtn sync '+st; $('syncTxt').textContent=txt;}
-function schedulePush(){ if(SANDBOX){setSync('pend','Modo exemplo'); return;} if(!ghOn()){setSync('pend','Salvo neste navegador'); return;} setSync('pend','Alterações a enviar'); clearTimeout(pushT); pushT=setTimeout(push,5000); }
+function schedulePush(){ if(READONLY) return; if(SANDBOX){setSync('pend','Modo exemplo'); return;} if(!ghOn()){setSync('pend','Salvo neste navegador'); return;} setSync('pend','Alterações a enviar'); clearTimeout(pushT); pushT=setTimeout(push,5000); }
 async function pull(silent){
-  if(!ghOn()||busy) return; busy=true; if(!silent) setSync('run','Atualizando…');
+  if(!canRead()||busy) return; busy=true; if(!silent) setSync('run','Atualizando…');
   try{ const d=await readEnc('demandas.enc.json'); S.items=mergeItems(S.items,d?d.itens||[]:[]); S.lastPull=Date.now(); saveData(); onData();
-    setSync(S.dirty?'pend':'ok',S.dirty?'Alterações a enviar':'Sincronizado'); }
+    setSync(S.dirty&&!READONLY?'pend':'ok',READONLY?'Somente leitura':S.dirty?'Alterações a enviar':'Sincronizado'); }
   catch(e){console.error(e); setSync('err',e.name==='OperationError'?'Palavra-chave não abre os dados':'Erro ao ler o repositório');}
   busy=false;
 }
 // histórico completo (para o BI): todos os meses de eventos e envios
 async function pullHistory(){
-  if(!ghOn()) return {events:S.events,snaps:S.snaps};
-  const [hf,ef]=await Promise.all([ghList('historico',CFG.gh.branch),ghList('envios',CFG.gh.branch)]);
+  if(!canRead()) return {events:S.events,snaps:S.snaps};
+  let hf,ef;
+  if(TOKEN) [hf,ef]=await Promise.all([ghList('historico',CFG.gh.branch),ghList('envios',CFG.gh.branch)]);
+  else { // sem token não dá para listar a pasta: tenta os meses desde a demanda mais antiga
+    const first=S.items.map(i=>i.criado).filter(Boolean).sort()[0]||todayISO(), ms=[]; let d=new Date(first.slice(0,7)+'-01T12:00');
+    while(isoDay(d).slice(0,7)<=todayISO().slice(0,7)){ ms.push(isoDay(d).slice(0,7)); d.setMonth(d.getMonth()+1); }
+    hf=ms.map(m=>`historico/${m}.enc.json`); ef=ms.map(m=>`envios/${m}.enc.json`); }
   const ev=(await Promise.all(hf.filter(p=>p.endsWith('.enc.json')).map(readEnc))).flat().filter(Boolean);
   const sn=(await Promise.all(ef.filter(p=>p.endsWith('.enc.json')).map(readEnc))).flat().filter(Boolean);
   return {events:mergeBy(ev,S.events,evKey),snaps:mergeBy(sn,S.snaps,snKey)};
 }
 async function push(opts={}){
-  if(!ghOn()) return; if(busy){schedulePush();return;} busy=true; setSync('run','Enviando…');
+  if(!ghOn()||READONLY) return; if(busy){schedulePush();return;} busy=true; setSync('run','Enviando…');
   for(let n=0;n<4;n++){
     try{
       const d=await readEnc('demandas.enc.json'); let remote=d?d.itens||[]:[];
@@ -479,6 +493,10 @@ function sandboxUI(getReg){
     document.body.insertAdjacentHTML('afterbegin',`<div class="exbar">Modo exemplo · ${esc((REG(SANDBOX.reg)||{}).nome||'')}: dados fictícios. Nada do que você fizer aqui é salvo de verdade nem aparece para outras pessoas. <button onclick="exitSandbox()">Sair do exemplo</button></div>`); }
   else { b.textContent='Exemplo'; b.onclick=()=>{const r=getReg(); if(!r) return toast('Escolha a superintendência primeiro'); enterSandbox(r);}; }
 }
+// modo somente leitura (focais): esconde o que edita e avisa no topo
+function readonlyUI(){ if(!READONLY) return;
+  document.querySelectorAll('#lnkDem,#btnEx,#btnAud').forEach(e=>e.style.display='none');
+  if(!$('roBar')) document.body.insertAdjacentHTML('afterbegin','<div id="roBar" style="background:#1d4ed8;color:#fff;padding:8px 24px;font-size:14px">Acesso somente leitura: você acompanha as demandas, mas não pode alterar nada. Os dados podem ter alguns minutos de atraso.</div>'); }
 function brand(){ document.querySelectorAll('[data-dist]').forEach(e=>e.textContent=CFG.distribuidora);
   document.querySelectorAll('[data-mail]').forEach(e=>{e.textContent=CFG.contato; e.href='mailto:'+CFG.contato;}); }
 function wireModals(){ document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-close]')) m.classList.remove('on');})); }
